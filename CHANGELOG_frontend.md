@@ -5,6 +5,22 @@
 
 ---
 
+## [v3.1.0] — 26/11/2026 · Pestaña 🌊 OLEAJE
+
+### Agregado
+- `ModuloOleaje.jsx` (v1.0) — pestaña **🌊 OLEAJE**, ubicada junto a MAREOGRAFO:
+  - Tabla de estaciones mareográficas peruanas (norte → sur) con la subida del nivel medio de las últimas 24 h y la pleamar frente al máximo habitual (percentil 99) de cada estación.
+  - Estados: MUY ELEVADO, ELEVADO, NORMAL, REVISAR SENSOR y SIN DATOS (criterio de pantalla, no aviso oficial).
+  - Botón **📄 PEDIR REPORTE DE OLEAJE**: ARIA redacta el reporte por sectores (norte, centro, sur) vía la Edge Function `aria`.
+  - Botones **⧉ COPIAR** e **🖨 IMPRIMIR / PDF** para el reporte.
+  - Lectura automática cada 10 minutos y botón ↻ ACTUALIZAR.
+- `supabase/nivel_mar_comparado_v1.0.sql` — función de solo lectura `public.nivel_mar_comparado()` (SECURITY INVOKER, ejecutable solo por usuarios autenticados). Ya aplicada en Supabase el 26/11/2026.
+
+### Modificado
+- `App.js` — import de `ModuloOleaje`, pestaña `oleaje` en la barra, color `#38bdf8`, ancho completo.
+
+---
+
 ## [v3.0.0] — 26-27/05/2026
 
 ### Agregado

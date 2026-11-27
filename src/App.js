@@ -12,6 +12,7 @@ import ModuloARIA            from './ModuloARIA';
 import AutoReport            from './AutoReport';
 import PanelIGP              from './PanelIGP';
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
+import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
 
 /* ════════════════════════════════════════════
    CONFIG
@@ -1216,10 +1217,10 @@ export default function App() {
   const rC        = k.risk_level==='ALTO'?'#ef4444':k.risk_level==='MEDIO'?'#f59e0b':'#22c55e';
   const roleColor = role==='admin'?'#ef4444':role==='operador'?'#3b82f6':'#64748b';
 
-  const tabs      = ['mapa','analytics','alertas','tsunami','mareografo','boyas','fuentes','umbrales','aria','vigia',...(isAdmin?['usuarios']:[])];
-  const tabColors = { aria:'#8b5cf6', vigia:'#06b6d4', analytics:'#06b6d4', mareografo:'#06b6d4', tsunami:'#00E5FF', usuarios:'#ef4444', fuentes:'#00bfff' };
-  const tabLabels = { mapa:'MAPA', analytics:'ANALYTICS', alertas:'ALERTAS', tsunami:'🌊 TSUNAMI', mareografo:'MAREOGRAFO', boyas:'BOYAS', fuentes:'FUENTES', umbrales:'UMBRALES', aria:'ARIA (IA)', vigia:'🔭 VIGIA (IA)', usuarios:'👤 USUARIOS' };
-  const fullWidthTabs = new Set(['mareografo','tsunami']);
+  const tabs      = ['mapa','analytics','alertas','tsunami','mareografo','oleaje','boyas','fuentes','umbrales','aria','vigia',...(isAdmin?['usuarios']:[])];
+  const tabColors = { aria:'#8b5cf6', vigia:'#06b6d4', analytics:'#06b6d4', mareografo:'#06b6d4', oleaje:'#38bdf8', tsunami:'#00E5FF', usuarios:'#ef4444', fuentes:'#00bfff' };
+  const tabLabels = { mapa:'MAPA', analytics:'ANALYTICS', alertas:'ALERTAS', tsunami:'🌊 TSUNAMI', mareografo:'MAREOGRAFO', oleaje:'🌊 OLEAJE', boyas:'BOYAS', fuentes:'FUENTES', umbrales:'UMBRALES', aria:'ARIA (IA)', vigia:'🔭 VIGIA (IA)', usuarios:'👤 USUARIOS' };
+  const fullWidthTabs = new Set(['mareografo','tsunami','oleaje']);
 
   return (
     <div style={{ background:'#050b18', color:'#e2e8f0', minHeight:'100vh', fontFamily:"'JetBrains Mono',monospace" }}>
@@ -1311,6 +1312,7 @@ export default function App() {
           {tab==='alertas'    && <ModuloAlertasDHN earthquakes={eq} alerts={al} kpis={k} />}
           {tab==='tsunami'    && <div style={{ padding:16, height:'100%', overflow:'auto' }}><TsunamiTracker backendUrl="https://cnat-backend-1.onrender.com" /></div>}
           {tab==='mareografo' && <TideGaugeMap />}
+          {tab==='oleaje'     && <ModuloOleaje />}
 
           {tab==='boyas' && (
             <div>
