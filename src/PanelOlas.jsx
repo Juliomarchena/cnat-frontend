@@ -1,7 +1,8 @@
 import React from 'react';
+import GraficoOleaje from './GraficoOleaje';
 
 /**
- * PanelOlas.jsx — v1.0
+ * PanelOlas.jsx — v1.1
  * Aviso vigente de la Marina (DHN) y olas previstas mar afuera de cada puerto (NOAA)
  * Se muestra arriba en la pestaña «🌊 OLEAJE». MICROHELP © 2026
  */
@@ -27,6 +28,7 @@ export default function PanelOlas({ mar }) {
               <span style={{ color:'#fbbf24', fontSize:14 }}>Válido del {f(a.valido_desde)} al {f(a.valido_hasta)}</span>
               <a href="https://www.dhn.mil.pe/portal/avisos-especiales" target="_blank" rel="noreferrer" style={{ marginLeft:'auto', color:'#38bdf8', fontSize:13 }}>Ver aviso oficial ↗</a>
             </div>
+            <GraficoOleaje aviso={a} />
             {(a.zonas || []).map(z => (
               <div key={z.zona} style={{ marginTop:10, fontSize:14, color:'#e2e8f0', lineHeight:1.6 }}>
                 <b style={{ color:'#fbbf24' }}>{z.zona}</b> <span style={{ color:'#94a3b8' }}>{z.tramo && `(${z.tramo})`}</span><br/>{z.detalle}
@@ -40,7 +42,7 @@ export default function PanelOlas({ mar }) {
           <div style={{ padding:'10px 14px', fontSize:14, color:'#38bdf8', fontWeight:700, fontFamily:"'Orbitron'" }}>OLAS PREVISTAS MAR AFUERA · PRÓXIMOS DÍAS (NOAA)</div>
           <table style={{ width:'100%', borderCollapse:'collapse' }}>
             <thead><tr style={{ background:'#070e1f' }}>
-              {['PUERTO','NIVEL DEL MAR','OLA AHORA','MOMENTO MÁS FUERTE','OLA EN ESE MOMENTO','SUBIDA ESTIMADA EN PLAYA'].map(t => <th key={t} style={th}>{t}</th>)}
+              {['PUERTO','NIVEL DEL MAR','OLA AHORA','MOMENTO MÁS FUERTE','OLA EN ESE MOMENTO','SUBIDA ESTIMADA EN PLAYA (FÓRMULA DE STOCKDON)'].map(t => <th key={t} style={th}>{t}</th>)}
             </tr></thead>
             <tbody>{puertos.map(p => {
               const o = mar.olas[p.code];
@@ -59,7 +61,7 @@ export default function PanelOlas({ mar }) {
           <div style={{ padding:'10px 14px', fontSize:12, color:'#94a3b8', lineHeight:1.7 }}>
             «Momento más fuerte» considera la altura y la duración de la ola: una ola larga (20 segundos o más) empuja más agua aunque no se vea alta.
             «Subida estimada en playa» es cuánto treparía el agua, en vertical, sobre el nivel del mar de ese momento (fórmula de Stockdon, 2006),
-            suponiendo playas de arena con pendiente de 5 % a 10 %. Es una referencia: no indica cuántas cuadras entra el mar ni sirve para malecones o playas de piedra.
+            es decir, altura y no metros tierra adentro, suponiendo playas de arena con pendiente de 5 % a 10 %. Es una referencia: no indica cuántas cuadras entra el mar ni sirve para malecones o playas de piedra.
             Fuente: modelo WAVEWATCH III de la NOAA, con celdas de unos 55 km.
           </div>
         </div>

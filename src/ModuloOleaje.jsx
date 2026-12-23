@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import PanelOlas from './PanelOlas';
+import NivelPuertos from './NivelPuertos';
 
 /**
- * ModuloOleaje.jsx — versión 1.1 (22/12/2026)
+ * ModuloOleaje.jsx — versión 1.2 (22/12/2026)
  * Pestaña «🌊 OLEAJE» de OceanWatch
  * MICROHELP © 2026
  *
@@ -223,6 +224,7 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
       </div>
 
       <PanelOlas mar={mar} />
+      <NivelPuertos filas={conDatos} nombre={nombre} />
 
       {/* ── Tabla de estaciones ── */}
       <div style={{ background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, overflow:'hidden' }}>

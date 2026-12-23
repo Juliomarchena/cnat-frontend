@@ -5,6 +5,18 @@
 
 ---
 
+## [v3.3.0] — 22/12/2026 · El aviso de oleaje de un vistazo
+
+### Agregado
+- `GraficoOleaje.jsx` (v1.0) — en OLEAJE, dentro del aviso de la DHN: costa pintada por zonas y línea de tiempo por tramos de 6 horas, con la hora actual.
+- `NivelPuertos.jsx` (v1.0) — en OLEAJE: una barra por puerto con la marea más alta de 24 horas sobre su máximo habitual y la raya del límite de alerta (45 cm).
+- `fasesOleaje.js` (v1.0) — lee la intensidad y las fechas del texto del aviso. Probado con 59 avisos: 145 de 147 zonas entendidas; las que no se entienden remiten al detalle, nunca aparecen como normales.
+
+### Modificado
+- `PanelOlas.jsx` (v1.1) — incluye el gráfico. Requiere backend v2.5.1 para los avisos de texto largo.
+
+---
+
 ## [v3.2.0] — 22/12/2026 · Estado del mar en MAPA
 
 ### Agregado
