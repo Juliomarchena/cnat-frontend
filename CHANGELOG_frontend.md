@@ -5,6 +5,13 @@
 
 ---
 
+## [v3.9.1] — 23/12/2026 · La ola larga y su efecto en la costa
+
+### Agregado
+- `EstimacionOleaje.jsx` v2.1: agitación del agua en la costa frente a lo habitual, por zona y a 5 días. Necesita el backend v2.8.0; sin él, la franja se ve como antes.
+
+---
+
 ## [v3.9.0] — 23/12/2026 · Pronóstico de oleaje de OceanWatch
 
 ### Agregado
