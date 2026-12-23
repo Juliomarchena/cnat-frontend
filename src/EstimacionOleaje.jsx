@@ -9,7 +9,8 @@ import { diasDelAviso, fasesDeZona } from './fasesOleaje';
  * nunca lo reemplaza. No enciende la sirena ni manda avisos. MICROHELP © 2026
  *
  * Debajo, la agitación del agua en la costa frente a lo habitual: una ola baja pero muy larga casi no se nota mar afuera y
- * empuja mucha agua en la orilla. La estima un segundo modelo que aprendió de los mareógrafos; llega como [veces lo habitual, 0-2].
+ * empuja mucha agua en la orilla. La estima un segundo modelo que aprendió de los mareógrafos; llega como [veces lo habitual, 0-2, puerto],
+ * con el puerto que más se agitará en cada zona. «Medido ahora» son los mareógrafos, no el modelo.
  *
  * Cada tramo de 6 horas llega como [metros, veces lo normal, nivel, nivel al que podría llegar por momentos].
  */
@@ -18,6 +19,7 @@ const TRAMOS = ['madrugada', 'mañana', 'tarde', 'noche'];
 const dia = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', ...o });
 const fechaCorta = s => dia(Date.parse(`${s}T00:00:00Z`), { day:'numeric', month:'long', year:'numeric' });
 const COSTA = [{ n:'Habitual', c:'#1e3a5f', t:'#cbd5e1' }, { n:'Agitado', c:'#fb923c', t:'#1c0d02' }, { n:'Muy agitado', c:'#dc2626', t:'#fff' }];
+const PUERTO = { paita:'Paita', lobos:'Lobos de Afuera', salav:'Salaverry', chimb:'Chimbote', chan:'Chancay', call:'Callao', pisco:'Pisco', sjuan:'San Juan', mata:'Matarani' };
 const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
 
 export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() }) {
@@ -41,6 +43,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
   // Lo más agitado que viene en la costa
   let agita = null;
   Object.entries(e.costa || {}).forEach(([z, f]) => f.forEach((c, j) => { if (c && j >= Math.floor(pos) && (!agita || c[0] > agita.c[0])) agita = { z, j, c }; }));
+  const movidos = (e.medido || []).filter(m => m[1] >= 1.3);
   const s = e.medidas?.semana;
   return (
     <section data-estimacion style={{ border:'1px solid #475569', borderRadius:8, background:'#0a1628', padding:'10px 16px 12px', marginBottom:14 }}>
@@ -76,17 +79,18 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
       {agita && <div data-costa style={{ marginTop:10 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:5 }}>
           <b style={{ color:'#e2e8f0', fontSize:13 }}>AGITACIÓN DEL AGUA EN LA COSTA</b>
-          <span style={{ fontSize:13, color:agita.c[1] ? '#fbbf24' : '#cbd5e1' }}>{agita.c[1] ? `Hasta ${agita.c[0].toFixed(1)} veces lo habitual en el ${agita.z}, el ${cuando(agita.j)}.` : 'Se espera lo habitual.'}</span>
+          <span style={{ fontSize:13, color:agita.c[1] ? '#fbbf24' : '#cbd5e1' }}>{agita.c[1] ? `Se espera hasta ${agita.c[0].toFixed(1)} veces lo habitual en ${PUERTO[agita.c[2]]}, el ${cuando(agita.j)}.` : 'Se espera lo habitual.'}</span>
+          {e.medido?.length > 0 && <span data-medido style={{ marginLeft:'auto', fontSize:13, color:movidos.length ? '#fb923c' : '#4ade80', fontWeight:700 }}>● Medido ahora: {movidos.length ? movidos.slice(0, 4).map(m => `${PUERTO[m[0]]} ×${m[1].toFixed(1)}`).join(' · ') : 'todo en lo habitual'}</span>}
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:4 }}>
           {['norte', 'centro', 'sur'].map(z => (
             <React.Fragment key={z}>
               <div style={{ fontSize:13, fontWeight:700, color:'#e2e8f0', alignSelf:'center' }}>{z.toUpperCase()}</div>
               <div data-costa-zona={z} style={{ position:'relative', height:22, display:'grid', gridTemplateColumns:`repeat(${n},1fr)`, borderRadius:4, overflow:'hidden' }}>
-                {(e.costa[z] || []).map((c, j) => <div key={j} title={c ? `${cuando(j)}: ${c[0].toFixed(1)} veces lo habitual. ${COSTA[c[1]].n}` : 'Sin dato'} style={{ gridColumn:j + 1, gridRow:1, background:c ? COSTA[c[1]].c : 'transparent' }}/>)}
+                {(e.costa[z] || []).map((c, j) => <div key={j} title={c ? `${cuando(j)}: ${c[0].toFixed(1)} veces lo habitual en ${PUERTO[c[2]]}. ${COSTA[c[1]].n}` : 'Sin dato'} style={{ gridColumn:j + 1, gridRow:1, background:c ? COSTA[c[1]].c : 'transparent' }}/>)}
                 {Array.from({ length:dias }, (_, d) => { const f = (e.costa[z] || []).slice(d * 4, d * 4 + 4).filter(Boolean); if (!f.length) return null; const c = f.reduce((a, b) => (b[0] > a[0] ? b : a)); return (
                   <div key={`d${d}`} style={{ gridColumn:`${d * 4 + 1} / span 4`, gridRow:1, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:d ? '2px solid #0a1628' : 'none', pointerEvents:'none', zIndex:1 }}>
-                    <span style={{ background:'#020617d9', color:'#fff', borderRadius:4, padding:'1px 7px', fontSize:12, fontWeight:700, whiteSpace:'nowrap' }}>×{c[0].toFixed(1)}<span className="ow-est-x" style={{ fontWeight:400 }}> · {COSTA[c[1]].n.toLowerCase()}</span></span></div>); })}
+                    <span style={{ background:'#020617d9', color:'#fff', borderRadius:4, padding:'1px 7px', fontSize:12, fontWeight:700, whiteSpace:'nowrap' }}>×{c[0].toFixed(1)}<span className="ow-est-x" style={{ fontWeight:400 }}> · {c[1] ? PUERTO[c[2]] : 'habitual'}</span></span></div>); })}
                 <div style={{ position:'absolute', top:0, bottom:0, left:`${pos / n * 100}%`, width:3, background:'#38bdf8', boxShadow:'0 0 0 1px #04121f', pointerEvents:'none' }}/>
               </div>
             </React.Fragment>
@@ -94,7 +98,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
         </div>
       </div>}
       <div style={{ fontSize:12, color:'#cbd5e1', marginTop:8, lineHeight:1.5 }}>
-        Altura de ola mar afuera, en metros, en el momento más fuerte de cada día, con los colores del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{agita && ' Agitación: cuánto se moverá el agua en la orilla frente a lo habitual, por la ola larga; el modelo aprendió de los mareógrafos y no es una medida oficial.'}{' '}
+        Altura de ola mar afuera, en metros, en el momento más fuerte de cada día, con los colores del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{agita && ' Agitación: cuánto se moverá el agua en el puerto frente a lo habitual, por la ola larga; naranja desde ×1.3 y rojo desde ×1.8. La estima un modelo que aprendió de los mareógrafos; no es una medida oficial.'}{' '}
         <span style={{ color:'#94a3b8' }}>Pronóstico de la NOAA corregido con {Number(e.pares).toLocaleString('es-PE')} mediciones de satélite (Copernicus), hasta el {fechaCorta(e.hasta)}.
           {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>
