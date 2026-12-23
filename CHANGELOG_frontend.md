@@ -5,6 +5,17 @@
 
 ---
 
+## [v3.8.0] — 23/12/2026 · La Marina frente a los modelos de olas (sin publicar)
+
+### Agregado
+- `ComparacionOleaje.jsx` v1.2 y `escalaOleaje.js` v1.0 — en OLEAJE, debajo del nivel por puerto: coincidencia entre los avisos de la DHN y los modelos WAVEWATCH III y MFWAM, por zona y tramo de 6 horas. Mide coincidencia, no acierto.
+- MFWAM solo se muestra si viene directo de Copernicus Marine (`modelo = mfwam_cmems`). Las filas leídas por Open-Meteo quedan en la base sin mostrarse. La cita de Copernicus, con su DOI, va a la vista.
+- Método en `docs/`: v1.0 fijada antes de calcular; v1.1 añade el descarte de los reinicios de WAVEWATCH III; v1.2, la fuente directa de MFWAM.
+- Requiere las migraciones `mar_v2_0_comparacion_oleaje` (aplicada) y `mar_v2_1_periodo_oleaje` (pendiente, en el backend).
+- Panel corto: dos barras y la cita. El detalle aviso por aviso y el método se abren con un clic.
+
+---
+
 ## [v3.7.0] — 23/12/2026 · Más fuentes oficiales del Pacífico
 
 Requiere el backend v2.6.0.
