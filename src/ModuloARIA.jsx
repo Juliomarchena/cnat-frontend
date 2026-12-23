@@ -154,8 +154,11 @@ ${regionales.length > 0 ? regionales.slice(0,6).map(fmt).join('\n') : '  Ninguno
 OTROS EVENTOS RELEVANTES (>1500km — resumen):
 ${remotos.length > 0 ? remotos.map(e => `  • M${e.magnitude} ${e.place} (${e.depth_km}km)`).join('\n') : '  Ninguno'}
 
-ALERTAS TSUNAMI ACTIVAS (${al.length}):
-${al.length > 0 ? al.slice(0,5).map(a => `  • ${a.title}`).join('\n') : '  Sin alertas activas'}
+AVISOS DE TSUNAMI VIGENTES (${al.filter(a => a.vigente).length}) — cada uno vale para las costas del organismo que lo emite; para el Perú decide la DHN:
+${al.filter(a => a.vigente).map(a => `  • [${a.alert_type}] ${a.title} (${new Date(a.issued_at).toLocaleString('es-PE')})`).join('\n') || '  Ninguno'}
+
+BOLETINES DE TSUNAMI RECIENTES, INFORMATIVOS O YA TERMINADOS (PTWC/NTWC, Japón, Ecuador, Colombia) — no son alertas:
+${al.filter(a => !a.vigente).slice(0,6).map(a => `  • ${a.title} (${new Date(a.issued_at).toLocaleString('es-PE')})`).join('\n') || '  Ninguno'}
 
 BOYAS DART (el estado solo es válido si figura EN LÍNEA):
 ${bu.filter(b => b.source_id === 'ndbc').map(b => `  • ${b.id} ${b.name}: ${b.online ? `EN LÍNEA, estado ${b.status?.toUpperCase()}` : 'SIN LECTURAS RECIENTES'} | última lectura: ${b.last_reading_at ? new Date(b.last_reading_at).toLocaleString('es-PE') : 'nunca'}`).join('\n') || '  Sin datos'}

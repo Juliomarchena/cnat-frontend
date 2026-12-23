@@ -905,17 +905,18 @@ function FuentesTab({ sr=[], data, session }) {
     if (!fm || fm==='pending') return 'construccion';
     if (s.status==='error') return 'error';
     if (!s.last_fetch) return fm==='daily'?'en_espera':'iniciando';
+    // Cada fuente tiene su ritmo: en línea si trajo datos en 2,5 veces su intervalo (mínimo 15 minutos)
     const mins = (ahora - new Date(s.last_fetch).getTime())/60000;
-    if (fm==='realtime') return mins<=15?'en_linea':'iniciando';
-    if (fm==='daily')    return 'en_espera';
-    return 'construccion';
+    if (mins <= Math.max(15, 2.5*(s.fetch_interval_seconds||300)/60)) return 'en_linea';
+    return fm==='daily' ? 'en_espera' : 'atrasada';
   };
 
-  const ORDEN = { en_linea:0, en_espera:1, iniciando:2, error:3, construccion:4, retirada:5 };
+  const ORDEN = { en_linea:0, en_espera:1, iniciando:2, atrasada:2.5, error:3, construccion:4, retirada:5 };
   const CFG = {
     en_linea:     {label:'EN LÍNEA',       color:'#22c55e',bg:'#22c55e15',border:'#22c55e44',icono:'⚙️', anim:'spin 2s linear infinite',         pulso:true },
     en_espera:    {label:'EN ESPERA',       color:'#f59e0b',bg:'#f59e0b15',border:'#f59e0b44',icono:'⏳',anim:'hourglass 3s ease-in-out infinite',pulso:false},
     iniciando:    {label:'INICIANDO',       color:'#3b82f6',bg:'#3b82f615',border:'#3b82f644',icono:'🔄',anim:'spin 1.5s linear infinite',        pulso:false},
+    atrasada:     {label:'SIN DATOS RECIENTES', color:'#f59e0b',bg:'#f59e0b15',border:'#f59e0b44',icono:'⏱️',anim:'none',                        pulso:false},
     error:        {label:'ERROR',           color:'#ef4444',bg:'#ef444415',border:'#ef444444',icono:'⛔',anim:'none',                             pulso:false},
     construccion: {label:'EN CONSTRUCCIÓN', color:'#475569',bg:'#47556915',border:'#47556944',icono:'🔧',anim:'none',                             pulso:false},
     retirada:     {label:'RETIRADA',        color:'#334155',bg:'#33415515',border:'#33415544',icono:'🗄️',anim:'none',                             pulso:false},
@@ -933,7 +934,7 @@ function FuentesTab({ sr=[], data, session }) {
 
   const counts = {
     en_linea:     sr.filter(s=>getEstado(s)==='en_linea').length,
-    en_espera:    sr.filter(s=>getEstado(s)==='en_espera').length,
+    en_espera:    sr.filter(s=>['en_espera','iniciando','atrasada'].includes(getEstado(s))).length,
     error:        sr.filter(s=>getEstado(s)==='error').length,
     construccion: sr.filter(s=>getEstado(s)==='construccion').length,
   };
@@ -1006,7 +1007,7 @@ function FuentesTab({ sr=[], data, session }) {
       ) : (
         <>
           {['sismo','alerta','boya','noticias'].map(tipo => {
-            const fuentes  = ordenarFuentes(sr.filter(s=>s.source_type===tipo));
+            const fuentes  = ordenarFuentes(sr.filter(s=>s.source_type===tipo && s.status!=='inactive'));  // las retiradas no se muestran
             if (!fuentes.length) return null;
             const esNoticias = tipo==='noticias';
             return (
@@ -1022,7 +1023,7 @@ function FuentesTab({ sr=[], data, session }) {
                       {fuentes.map((s,idx) => {
                         const estado=getEstado(s), cfg=CFG[estado];
                         const lastFetch=s.last_fetch?new Date(s.last_fetch).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-                        const puedeEjecutar=(estado==='error'||estado==='iniciando')&&!esNoticias;
+                        const puedeEjecutar=['error','iniciando','atrasada'].includes(estado)&&!esNoticias;
                         return (
                           <tr key={s.id} style={{ borderBottom:'1px solid #1e3a5f22', background:idx%2===0?'#0d1a2e':'#0a1628' }}>
                             <td style={{ padding:'10px 12px', whiteSpace:'nowrap' }}>
@@ -1257,6 +1258,7 @@ export default function App() {
   const eq = data?.earthquakes || [];
   const sismos = [...sismosIGP(data?.igp_semana || data?.igp_tweets || []), ...eq];   // con los reportes del IGP
   const al = data?.alerts      || [];
+  const alVigentes = al.filter(a => a.vigente);   // avisos de tsunami vigentes; los boletines informativos no son alertas
   const bu = data?.buoys       || [];
   const sr = data?.sources     || [];
   const th = data?.thresholds  || [];
@@ -1331,7 +1333,7 @@ export default function App() {
             cursor:'pointer', fontSize:15, fontWeight:700, letterSpacing:2, fontFamily:'inherit', whiteSpace:'nowrap',
           }}>
             {tabLabels[t]||t.toUpperCase()}
-            {t==='alertas'&&al.length>0&&<span style={{ background:'#ef4444', color:'#fff', borderRadius:10, padding:'2px 8px', fontSize:11, fontWeight:700, marginLeft:8 }}>{al.length}</span>}
+            {t==='alertas'&&alVigentes.length>0&&<span style={{ background:'#ef4444', color:'#fff', borderRadius:10, padding:'2px 8px', fontSize:11, fontWeight:700, marginLeft:8 }}>{alVigentes.length}</span>}
             {t==='tsunami'&&k.critical_count>0&&<span style={{ background:'#F44336', color:'#fff', borderRadius:10, padding:'2px 8px', fontSize:11, fontWeight:700, marginLeft:8 }}>{k.critical_count}</span>}
           </button>
         ))}
@@ -1426,7 +1428,7 @@ export default function App() {
           }}>
             {/* RESUMEN NUMERICO — fila superior, col 1. Fija la altura: cifras completas sin scroll */}
             <div style={{ borderLeft:'2px solid #06b6d4', overflow:'auto' }}>
-              <StatsSummary earthquakes={eq} alerts={al} buoys={bu} onFocus={focusEq} />
+              <StatsSummary earthquakes={eq} alerts={alVigentes} buoys={bu} onFocus={focusEq} />
             </div>
             {/* FEED SISMICO — fila superior, col 2 */}
             <div style={{ borderLeft:'2px solid #f59e0b', overflow:'auto', padding:12, display:'flex', flexDirection:'column' }}>
@@ -1480,7 +1482,7 @@ export default function App() {
           <div style={{ background:'#070e1f', borderLeft:'1px solid #1e3a5f', display:'flex', flexDirection:'column', overflow:'hidden' }}>
             <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
               <div style={{ flex:1, borderRight:'1px solid #1e3a5f', overflow:'auto' }}>
-                <StatsSummary earthquakes={eq} alerts={al} buoys={bu} onFocus={focusEq} />
+                <StatsSummary earthquakes={eq} alerts={alVigentes} buoys={bu} onFocus={focusEq} />
                 <PanelIGP tweets={data?.igp_tweets || []} />
               </div>
               <div style={{ flex:1, overflow:'auto', padding:12 }}>

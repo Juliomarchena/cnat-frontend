@@ -1,8 +1,8 @@
 import React from 'react';
 
 /**
- * Bandera.jsx — v1.0
- * Banderita del país de un sismo, según el texto del lugar que envían USGS, EMSC o IGP. MICROHELP © 2026
+ * Bandera.jsx — v1.1
+ * Banderita del país de un sismo, según el texto del lugar que envían las agencias sísmicas. MICROHELP © 2026
  * Son imágenes propias (public/flags, flag-icons, licencia MIT): Windows no dibuja los emojis de banderas.
  * En alta mar, lejos de un país (dorsales oceánicas), no se pone ninguna.
  */
@@ -15,7 +15,7 @@ const PAISES = (() => {
   const alias = { us:'alabama alaska arizona arkansas california colorado connecticut delaware florida hawaii idaho illinois indiana iowa kansas kentucky louisiana maine maryland massachusetts michigan minnesota mississippi missouri montana nebraska nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio oklahoma oregon pennsylvania|rhode island|south carolina|south dakota|tennessee texas utah vermont virginia washington|west virginia|wisconsin wyoming|aleutian islands|united states' };
   alias.us.split('|').forEach(p => (/^(new|north|south|rhode|west|aleutian|united) /.test(p) ? [p] : p.split(' ')).forEach(x => { m[x] = 'us'; }));
   Object.assign(m, { turkey:'tr', turkiye:'tr', burma:'mm', myanmar:'mm', russia:'ru', 'kuril islands':'ru', 'timor leste':'tl', 'u s virgin islands':'vi', 'fiji islands':'fj', 'kermadec islands':'nz', 'galapagos islands':'ec', 'easter island':'cl', 'loyalty islands':'nc',
-    'mariana islands':'mp', 'south sandwich islands':'gs', 'banda sea':'id', 'd entrecasteaux islands':'pg', 'revilla gigedo islands':'mx', 'macquarie island':'au', 'prince edward islands':'za', 'wallis and futuna':'wf', 'saint eustatius and saba':'nl', 'south korea':'kr', 'north korea':'kp', 'crete':'gr', 'sumatra':'id', 'java':'id', 'sulawesi':'id', 'england':'gb', 'scotland':'gb' });
+    'mariana islands':'mp', 'south sandwich islands':'gs', 'banda sea':'id', 'flores sea':'id', 'savu sea':'id', 'java sea':'id', 'molucca sea':'id', 'bismarck sea':'pg', 'solomon sea':'pg', 'santa cruz islands':'sb', 'islas aleutianas':'us', 'islas kuriles':'ru', 'kamchatka':'ru', 'off west coast of mexico':'mx', 'south philippine sea':'ph', 'd entrecasteaux islands':'pg', 'revilla gigedo islands':'mx', 'macquarie island':'au', 'prince edward islands':'za', 'wallis and futuna':'wf', 'saint eustatius and saba':'nl', 'south korea':'kr', 'north korea':'kp', 'crete':'gr', 'sumatra':'id', 'java':'id', 'sulawesi':'id', 'england':'gb', 'scotland':'gb' });
   return m;
 })();
 const NOMBRES = Object.keys(PAISES).filter(n => n.length > 3).sort((a, b) => b.length - a.length);

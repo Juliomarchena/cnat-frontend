@@ -2,9 +2,9 @@ import React from 'react';
 import Bandera from './Bandera';
 
 /**
- * FeedSismico.jsx — v1.0
+ * FeedSismico.jsx — v1.1
  * Lista de sismos de los últimos 7 días, del más reciente al más antiguo, con la bandera de cada país.
- * Reúne USGS, EMSC y los reportes del IGP; los del IGP llevan los colores del Perú. MICROHELP © 2026
+ * Reúne USGS, EMSC, Japón, Indonesia, Australia y los reportes del IGP; los del IGP llevan los colores del Perú. MICROHELP © 2026
  */
 
 export const FRANJA_PERU = 'linear-gradient(180deg,#d91023 0 33.3%,#ffffff 33.3% 66.6%,#d91023 66.6%)';
@@ -21,6 +21,8 @@ export const sismosIGP = tweets => tweets.filter(t => t.magnitude).map(t => ({
   severity: t.magnitude >= 7.5 ? 'critical' : t.magnitude >= 6 ? 'warning' : t.magnitude >= 4.5 ? 'moderate' : 'normal',
 }));
 
+/** Nombre corto de la fuente para la etiqueta */
+const FUENTE = { jma_sismo:'JMA JAPÓN', bmkg:'BMKG INDONESIA', ga:'GEOSCIENCE AUSTRALIA' };
 const SEV = { critical:'#ef4444', warning:'#f59e0b', moderate:'#fb923c' };
 
 export default function FeedSismico({ sismos, focusedEqId, onFocus, grande = false }) {
@@ -42,7 +44,7 @@ export default function FeedSismico({ sismos, focusedEqId, onFocus, grande = fal
           <div style={{ display:'flex', gap:6, alignItems:'center', fontSize:9 + p, color:igp ? '#ffffff' : '#cbd5e1', marginTop:2 }}><Bandera lugar={e.place} fuente={e.source_id} alto={11 + p}/>{e.place}</div>
           <div style={{ display:'flex', gap:6, marginTop:2, alignItems:'center' }}>
             <span style={{ fontSize:8 + p, color:igp ? '#e2e8f0' : '#94a3b8' }}>Prof:{e.depth_km}km</span>
-            <span style={{ fontSize:8 + p, fontWeight:700, color:igp ? '#ffffff' : '#f59e0b', background:igp ? '#d91023' : '#f59e0b18', padding:'1px 5px', borderRadius:3, letterSpacing:0.5 }}>{(e.source_id || '?').toUpperCase()}</span>
+            <span style={{ fontSize:8 + p, fontWeight:700, color:igp ? '#ffffff' : '#f59e0b', background:igp ? '#d91023' : '#f59e0b18', padding:'1px 5px', borderRadius:3, letterSpacing:0.5 }}>{FUENTE[e.source_id] || (e.source_id || '?').toUpperCase()}</span>
           </div>
         </div>
       );

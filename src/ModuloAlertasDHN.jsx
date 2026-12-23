@@ -406,6 +406,9 @@ function LevelSection({ level, earthquakes, defaultOpen = true, onCardClick }) {
 /* ─────────────────────────────────────────────────────────────
    COMPONENTE PRINCIPAL
    ───────────────────────────────────────────────────────────── */
+// Rojo o ámbar solo si el aviso sigue vigente; informativos y avisos pasados, en gris
+const colorBoletin = a => !a.vigente ? '#94a3b8' : a.severity === 'critical' ? '#ef4444' : '#f59e0b';
+
 export default function ModuloAlertasDHN({ earthquakes = [], alerts = [], kpis = {} }) {
   const [selectedEq, setSelectedEq] = useState(null);
   const [listModal, setListModal] = useState(null); // { title, color, items }
@@ -615,7 +618,7 @@ export default function ModuloAlertasDHN({ earthquakes = [], alerts = [], kpis =
       <LevelSection level="ALERTA"      earthquakes={grouped.ALERTA}                   defaultOpen={true}  onCardClick={setSelectedEq} />
       <LevelSection level="INFORMACION" earthquakes={grouped.INFORMACION.slice(0, 20)} defaultOpen={false} onCardClick={setSelectedEq} />
 
-      {/* ═══ ALERTAS DE TSUNAMI PTWC/NTWC ═══ */}
+      {/* ═══ BOLETINES DE TSUNAMI (PTWC/NTWC, JMA, INOCAR, DIMAR) ═══ */}
       {alerts && alerts.length > 0 && (
         <div style={{ marginTop: 20 }}>
           <div style={{
@@ -626,7 +629,7 @@ export default function ModuloAlertasDHN({ earthquakes = [], alerts = [], kpis =
           }}>
             <span style={{ fontSize: 16 }}>🌊</span>
             <span style={{ fontSize: 13, color: '#ef4444', fontWeight: 700, letterSpacing: 2 }}>
-              BOLETINES DE TSUNAMI (PTWC/NTWC)
+              BOLETINES DE TSUNAMI · PTWC, JAPÓN, ECUADOR Y COLOMBIA
             </span>
             <span style={{
               padding: '2px 10px', background: '#ef4444',
@@ -637,15 +640,15 @@ export default function ModuloAlertasDHN({ earthquakes = [], alerts = [], kpis =
           </div>
           {alerts.map((a) => (
             <div key={a.id} style={{
-              borderLeft: `4px solid ${a.severity === 'critical' ? '#ef4444' : '#f59e0b'}`,
+              borderLeft: `4px solid ${colorBoletin(a)}`,
               borderRadius: 8, padding: 12, marginBottom: 6, background: '#0d1a2e',
             }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                 <span style={{
                   fontSize: 12, fontWeight: 700,
-                  color: a.severity === 'critical' ? '#ef4444' : '#f59e0b', letterSpacing: 1,
+                  color: colorBoletin(a), letterSpacing: 1,
                 }}>
-                  {a.alert_type}
+                  {a.alert_type}{a.vigente ? ' · VIGENTE' : ''}
                 </span>
                 <span style={{ fontSize: 10, color: '#94a3b8' }}>
                   {new Date(a.issued_at).toLocaleString('es-PE')}

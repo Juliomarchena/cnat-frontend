@@ -117,6 +117,12 @@ ${insumoRemotos}
 Posibles generadores de tsunami (M6.5+ y ≤70km de profundidad):
 ${insumoTsunami}
 
+Avisos de tsunami VIGENTES de otros centros (valen para las costas del país que los emite; dilo si hay alguno):
+${(data?.alerts||[]).filter(a=>a.vigente).map(a=>`[${a.alert_type}] ${a.title}`).join('\n') || 'Ninguno.'}
+
+Boletines informativos de las últimas 72 horas (PTWC, Japón, Ecuador, Colombia; no son alertas):
+${(data?.alerts||[]).filter(a=>!a.vigente && Date.now()-new Date(a.issued_at).getTime()<72*3600000).slice(0,5).map(a=>a.title).join('\n') || 'Ninguno.'}
+
 Instrumentación: Boyas DART en línea ${k.online_buoys||0}/${k.total_dart_buoys||0} (en anomalía ${k.alert_buoys||0}; no afirmes el estado de boyas sin lecturas recientes) | Fuentes activas ${k.sources_online||0}/${k.total_sources||0} | Nivel DHN ${k.risk_level||'BAJO'}`;
 }
 

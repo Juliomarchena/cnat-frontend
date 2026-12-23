@@ -5,6 +5,20 @@
 
 ---
 
+## [v3.7.0] — 23/12/2026 · Más fuentes oficiales del Pacífico
+
+Requiere el backend v2.6.0.
+
+### Agregado
+- FEED SÍSMICO, mapa y ARIA reciben sismos de Japón (JMA), Indonesia (BMKG) y Australia, con su bandera.
+- ALERTAS y ARIA reciben los boletines de tsunami de Japón (JMA), Ecuador (INOCAR) y Colombia (DIMAR).
+
+### Modificado
+- El número rojo de ALERTAS cuenta solo avisos de tsunami vigentes; los boletines informativos se ven en la pestaña, en gris.
+- FUENTES: cada fuente figura EN LÍNEA según su propio ritmo de lectura, y las retiradas ya no se muestran. Nuevo estado: SIN DATOS RECIENTES.
+
+---
+
 ## [v3.6.0] — 23/12/2026 · Simulador: la ola y el reloj llegan juntos
 
 ### Corregido
