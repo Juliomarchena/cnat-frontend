@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 
 /**
  * PanelIGP.jsx
@@ -6,8 +6,7 @@ import React, { useState, useEffect, useRef } from 'react';
  * MICROHELP © 2026
  *
  * - Muestra últimos tweets del IGP con efecto blink
- * - Ventana emergente (popup) cuando llega tweet nuevo
- * - Se cierra solo después de 10 segundos
+ * - La ventana emergente vive en AvisoIGP.jsx (visible en todas las pestañas)
  * - Estilo CRT coherente con el resto del sistema
  *
  * USO en App.js:
@@ -16,25 +15,6 @@ import React, { useState, useEffect, useRef } from 'react';
  */
 
 export default function PanelIGP({ tweets = [] }) {
-  const [popup,       setPopup]       = useState(null);
-  const [popupVisible,setPopupVisible]= useState(false);
-  const prevCountRef  = useRef(0);
-  const popupTimer    = useRef(null);
-
-  // ── Detecta tweet nuevo y dispara popup ──
-  useEffect(() => {
-    if (!tweets.length) return;
-    if (tweets.length > prevCountRef.current) {
-      const newest = tweets[0];
-      setPopup(newest);
-      setPopupVisible(true);
-      if (popupTimer.current) clearTimeout(popupTimer.current);
-      popupTimer.current = setTimeout(() => setPopupVisible(false), 10000);
-    }
-    prevCountRef.current = tweets.length;
-    return () => { if (popupTimer.current) clearTimeout(popupTimer.current); };
-  }, [tweets]);
-
   // ── Color según magnitud ──
   const magColor = mag => {
     if (!mag) return '#64748b';
@@ -166,120 +146,6 @@ export default function PanelIGP({ tweets = [] }) {
           FILTERED STREAM · TIEMPO REAL · ~$1.50/MES
         </div>
       </div>
-
-      {/* ── Popup emergente ── */}
-      {popupVisible && popup && (
-        <div style={{
-          position:     'fixed',
-          top:          80,
-          right:        20,
-          zIndex:       9999,
-          width:        320,
-          background:   '#0a0000',
-          border:       `2px solid ${magColor(popup.magnitude)}`,
-          borderRadius: 10,
-          padding:      16,
-          boxShadow:    `0 0 30px ${magColor(popup.magnitude)}66`,
-          animation:    'igp-slide 0.4s ease, igp-pulse 1s 3',
-        }}>
-          {/* Header popup */}
-          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <div style={{
-                width:10, height:10, borderRadius:'50%',
-                background: magColor(popup.magnitude),
-                animation: 'blink 0.5s infinite',
-                boxShadow: `0 0 8px ${magColor(popup.magnitude)}`,
-              }}/>
-              <span style={{
-                fontSize:    12,
-                fontWeight:  700,
-                color:       '#ef4444',
-                letterSpacing: 2,
-                fontFamily:  "'Courier New'",
-              }}>
-                🚨 IGP — SISMO DETECTADO
-              </span>
-            </div>
-            <button
-              onClick={() => setPopupVisible(false)}
-              style={{
-                background: 'transparent',
-                border:     'none',
-                color:      '#64748b',
-                fontSize:   16,
-                cursor:     'pointer',
-                lineHeight: 1,
-              }}
-            >✕</button>
-          </div>
-
-          {/* Magnitud grande */}
-          {popup.magnitude && (
-            <div style={{
-              fontSize:   32,
-              fontWeight: 700,
-              color:      magColor(popup.magnitude),
-              fontFamily: "'Orbitron'",
-              textAlign:  'center',
-              marginBottom: 8,
-              textShadow: `0 0 20px ${magColor(popup.magnitude)}`,
-              animation:  'blink 0.6s 4',
-            }}>
-              M{popup.magnitude}
-            </div>
-          )}
-
-          {/* Datos */}
-          <div style={{ fontSize:12, color:'#e2e8f0', lineHeight:1.8 }}>
-            {popup.lugar && <div>📍 {popup.lugar}</div>}
-            {popup.depth_km && <div style={{ color:'#8b5cf6' }}>⬇ Profundidad: {popup.depth_km} km</div>}
-            {popup.intensidad && <div style={{ color:'#fbbf24' }}>📊 Intensidad: {popup.intensidad}</div>}
-            {popup.reporte_id && (
-              <div style={{ fontSize:9, color:'#475569', fontFamily:"'Courier New'", marginTop:4 }}>
-                IGP/CENSIS/RS {popup.reporte_id}
-              </div>
-            )}
-          </div>
-
-          {/* Hora */}
-          <div style={{
-            marginTop:  10,
-            paddingTop: 8,
-            borderTop:  '1px solid #1e1e1e',
-            fontSize:   9,
-            color:      '#475569',
-            fontFamily: "'Courier New'",
-            display:    'flex',
-            justifyContent: 'space-between',
-          }}>
-            <span>@Sismos_Peru_IGP</span>
-            <span>{fmtHora(popup.published_at)}</span>
-          </div>
-
-          {/* Barra de cierre automático */}
-          <div style={{
-            marginTop:    8,
-            height:       2,
-            background:   '#1e1e1e',
-            borderRadius: 2,
-            overflow:     'hidden',
-          }}>
-            <div style={{
-              height:     '100%',
-              background: magColor(popup.magnitude),
-              animation:  'igp-close 10s linear forwards',
-              width:      '100%',
-            }}/>
-          </div>
-          <style>{`
-            @keyframes igp-close {
-              from { width: 100%; }
-              to   { width: 0%; }
-            }
-          `}</style>
-        </div>
-      )}
     </>
   );
 }

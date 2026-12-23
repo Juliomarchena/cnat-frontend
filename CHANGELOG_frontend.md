@@ -5,6 +5,15 @@
 
 ---
 
+## [v3.1.1] — 22/12/2026 · Aviso de sismos IGP en todas las pestañas
+
+### Corregido
+- `AvisoIGP.jsx` (v1.0) — la ventana «IGP — SISMO DETECTADO» sale de `PanelIGP.jsx` y se monta en `App.js`: aparece en todas las pestañas, incluidas MAPA, TSUNAMI, MAREOGRAFO y OLEAJE.
+- Reconoce cada tweet nuevo por su identificador. Antes comparaba la cantidad de la lista, que siempre es 5, y no avisaba de los nuevos.
+- Cada sismo se avisa una sola vez por navegador; cambiar de pestaña ya no repite avisos. El aviso muestra también la fecha.
+
+---
+
 ## [v3.1.0] — 26/11/2026 · Pestaña 🌊 OLEAJE
 
 ### Agregado

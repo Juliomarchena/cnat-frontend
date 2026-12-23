@@ -11,6 +11,7 @@ import ModuloVIGIA          from './ModuloVIGIA';
 import ModuloARIA            from './ModuloARIA';
 import AutoReport            from './AutoReport';
 import PanelIGP              from './PanelIGP';
+import AvisoIGP              from './AvisoIGP';
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
 import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
 
@@ -1226,6 +1227,9 @@ export default function App() {
     <div style={{ background:'#050b18', color:'#e2e8f0', minHeight:'100vh', fontFamily:"'JetBrains Mono',monospace" }}>
       <style>{`@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}@keyframes pulse-border{0%,100%{border-color:#ef4444}50%{border-color:transparent}}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a1628}::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:4px}`}</style>
       {isA && <div style={{ position:'fixed', inset:0, zIndex:100, pointerEvents:'none', border:'4px solid #ef4444', animation:'pulse-border 0.5s infinite' }}/>}
+
+      {/* ── AVISO IGP: visible en todas las pestañas ── */}
+      <AvisoIGP tweets={data?.igp_tweets || []} />
 
       {/* ── HEADER ── */}
       <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
