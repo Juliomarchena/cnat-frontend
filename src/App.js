@@ -13,6 +13,7 @@ import AutoReport            from './AutoReport';
 import PanelIGP              from './PanelIGP';
 import AvisoIGP              from './AvisoIGP';
 import { botonPeru } from './MapaOleaje';
+import FeedSismico, { sismosIGP, FRANJA_PERU } from './FeedSismico';
 import { NombreOceanWatch, LogoMicrohelp } from './Marca';
 import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos de oleaje
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
@@ -365,14 +366,15 @@ function PacificMapLeaflet({ earthquakes=[], buoys=[], puertos=[], focusedEqId=n
     markersRef.current = [];
     earthquakes.forEach(eq => {
       if (!eq.latitude || !eq.longitude) return;
-      const c = sevColor(eq.severity);
+      const igp = eq.source_id === 'igp';
+      const c = igp && eq.severity==='normal' ? '#ffffff' : sevColor(eq.severity);
       const r = Math.max(5, (eq.magnitude||0)*2.5);
       const isFocused  = eq.id === focusedEqId;
       const horasAtras = (Date.now() - new Date(eq.event_time).getTime()) / 3600000;
       const isPulse    = ((eq.severity==='critical' || eq.severity==='warning') && horasAtras <= 24) || isFocused;
       const icon = L.divIcon({
         className:'',
-        html: `<div style="position:relative;width:${r*2}px;height:${r*2}px;">${isPulse?`<div style="position:absolute;inset:0;border-radius:50%;background:${c};opacity:0.25;animation:pulse-map 1.5s infinite;transform:scale(2.5);"></div>`:''}<div style="position:absolute;inset:0;border-radius:50%;background:${c};border:2px solid ${isFocused?'#fff':c};box-shadow:0 0 ${isFocused?14:6}px ${c};"></div>${eq.magnitude>=4.5||isFocused?`<div style="position:absolute;top:${r*2+3}px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;color:${isFocused?'#fff':c};font-family:monospace;text-shadow:0 1px 3px #000;">M${eq.magnitude}</div>`:''}</div>`,
+        html: `<div style="position:relative;width:${r*2}px;height:${r*2}px;">${isPulse?`<div style="position:absolute;inset:0;border-radius:50%;background:${c};opacity:0.25;animation:pulse-map 1.5s infinite;transform:scale(2.5);"></div>`:''}<div style="position:absolute;inset:0;border-radius:50%;background:${igp?FRANJA_PERU:c};border:2px solid ${isFocused?'#fff':c};box-shadow:0 0 ${isFocused?14:6}px ${c};"></div>${eq.magnitude>=4.5||isFocused?`<div style="position:absolute;top:${r*2+3}px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;color:${isFocused?'#fff':c};font-family:monospace;text-shadow:0 1px 3px #000;">M${eq.magnitude}</div>`:''}</div>`,
         iconSize:[r*2,r*2], iconAnchor:[r,r],
       });
       const marker = L.marker([eq.latitude,eq.longitude],{icon});
@@ -1270,6 +1272,7 @@ export default function App() {
 
   const k  = data?.kpis        || {};
   const eq = data?.earthquakes || [];
+  const sismos = [...sismosIGP(data?.igp_semana || data?.igp_tweets || []), ...eq];   // con los reportes del IGP
   const al = data?.alerts      || [];
   const bu = data?.buoys       || [];
   const sr = data?.sources     || [];
@@ -1285,7 +1288,7 @@ export default function App() {
   const fullWidthTabs = new Set(['mareografo','tsunami','oleaje']);
 
   return (
-    <div style={{ background:'#050b18', color:'#e2e8f0', minHeight:'100vh', fontFamily:"'JetBrains Mono',monospace" }}>
+    <div style={{ background:'#050b18', color:'#e2e8f0', height:'100vh', display:'flex', flexDirection:'column', overflow:'hidden', fontFamily:"'JetBrains Mono',monospace" }}>
       <style>{`@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}@keyframes pulse-border{0%,100%{border-color:#ef4444}50%{border-color:transparent}}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a1628}::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:4px}`}</style>
       {isA && <div style={{ position:'fixed', inset:0, zIndex:100, pointerEvents:'none', border:'4px solid #ef4444', animation:'pulse-border 0.5s infinite' }}/>}
 
@@ -1294,7 +1297,7 @@ export default function App() {
       <AvisoMar mar={data?.mar} onAbrir={abrirAvisoMar} />
 
       {/* ── HEADER ── */}
-      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'10px 20px', display:'flex', flexWrap:'wrap', gap:'10px 16px', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
         <div style={{ display:'flex', alignItems:'center', gap:14 }}>
           <LogoMicrohelp height={50} />
           <div>
@@ -1306,6 +1309,22 @@ export default function App() {
             <span style={{ fontSize:12, fontWeight:700, color:isA?'#fca5a5':'#86efac' }}>{isA?'ALERTA':'OPERATIVO'}</span>
           </div>
         </div>
+        {/* ── Indicadores: dentro de la franja, para dejarle altura al contenido ── */}
+        <div data-kpis style={{ display:'grid', gridTemplateColumns:'repeat(5,minmax(58px,auto)) minmax(100px,auto)', gap:6, flex:'0 1 auto', minWidth:0 }}>
+          {[
+            {l:'SISMOS',  v:k.total_earthquakes||0,                    c:'#3b82f6'},
+            {l:'ALERTAS', v:k.active_alerts||0,                        c:k.active_alerts>0?'#ef4444':'#22c55e'},
+            {l:'CRITICOS',v:k.critical_count||0,                       c:k.critical_count>0?'#ef4444':'#22c55e'},
+            {l:'BOYAS',   v:`${k.online_buoys||0}/${k.total_dart_buoys||0}`, c:k.alert_buoys>0?'#ef4444':(k.online_buoys||0)<(k.total_dart_buoys||0)?'#f59e0b':'#22c55e'},
+            {l:'FUENTES', v:`${k.sources_online||0}/${k.total_sources||0}`, c:(k.sources_online||0)>=(k.total_sources||0)?'#22c55e':'#f59e0b'},
+            {l:'RIESGO',  v:k.risk_level||'BAJO',                      c:rC},
+        ].map(x => (
+            <div key={x.l} style={{ background:'#0d1a2e', border:`1px solid ${x.c}44`, borderTop:`3px solid ${x.c}`, borderRadius:6, padding:'5px 9px', minWidth:0 }}>
+              <div style={{ fontSize:9, color:'#fbbf24', fontWeight:700, whiteSpace:'nowrap' }}>{x.l}</div>
+              <div style={{ fontSize:String(x.v).length>6?12:17, fontWeight:700, color:x.c, fontFamily:"'Orbitron'", lineHeight:'20px', whiteSpace:'nowrap' }}>{x.v}</div>
+            </div>
+          ))}
+        </div>
         <div style={{ display:'flex', alignItems:'center', gap:20 }}>
           <div style={{ textAlign:'right' }}>
             <div style={{ fontSize:11, color:'#94a3b8' }}>{userProfile?.full_name||session?.user?.email}</div>
@@ -1315,32 +1334,14 @@ export default function App() {
             </div>
           </div>
           <div style={{ textAlign:'right' }}>
-            <div style={{ fontFamily:"'Orbitron'", fontSize:22, fontWeight:700, color:'#f59e0b' }}>{now.toLocaleTimeString('es-PE')}</div>
+            <div style={{ fontFamily:"'Orbitron'", fontSize:20, whiteSpace:'nowrap', fontWeight:700, color:'#f59e0b' }}>{now.toLocaleTimeString('es-PE')}</div>
             <div style={{ fontSize:11, color:'#fbbf24' }}>{now.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
           </div>
         </div>
       </header>
 
-      {/* ── KPIs ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(6,1fr)', gap:8, padding:'10px 20px', background:'#070e1f' }}>
-        {[
-          {l:'SISMOS',  v:k.total_earthquakes||0,                    c:'#3b82f6'},
-          {l:'ALERTAS', v:k.active_alerts||0,                        c:k.active_alerts>0?'#ef4444':'#22c55e'},
-          {l:'CRITICOS',v:k.critical_count||0,                       c:k.critical_count>0?'#ef4444':'#22c55e'},
-          {l:'BOYAS',   v:`${k.online_buoys||0}/${k.total_dart_buoys||0}`, c:k.alert_buoys>0?'#ef4444':(k.online_buoys||0)<(k.total_dart_buoys||0)?'#f59e0b':'#22c55e'},
-          {l:'FUENTES', v:`${k.sources_online||0}/${k.total_sources||0}`, c:(k.sources_online||0)>=(k.total_sources||0)?'#22c55e':'#f59e0b'},
-          {l:'RIESGO',  v:k.risk_level||'BAJO',                      c:rC},
-        ].map((x,i) => (
-          <div key={i} style={{ background:'#0d1a2e', border:`1px solid ${x.c}44`, borderRadius:8, padding:12, position:'relative' }}>
-            <div style={{ position:'absolute', top:0, left:0, right:0, height:3, background:x.c }}/>
-            <div style={{ fontSize:10, color:'#fbbf24', fontWeight:700, marginBottom:4 }}>{x.l}</div>
-            <div style={{ fontSize:26, fontWeight:700, color:x.c, fontFamily:"'Orbitron'", lineHeight:1 }}>{x.v}</div>
-          </div>
-        ))}
-      </div>
-
       {/* ── TABS ── */}
-      <div style={{ display:'flex', padding:'0 20px', background:'#070e1f', borderBottom:'2px solid #1e3a5f', overflowX:'auto' }}>
+      <div style={{ display:'flex', padding:'0 20px', background:'#070e1f', borderBottom:'2px solid #1e3a5f', overflowX:'auto', flexShrink:0 }}>
         {tabs.map(t => (
           <button key={t} onClick={()=>setTab(t)} style={{
             padding:'14px 20px', background:tab===t?'#1e3a5f':'transparent',
@@ -1360,7 +1361,7 @@ export default function App() {
         display:'grid',
         gridTemplateColumns: fullWidthTabs.has(tab) ? '1fr' : tab==='mapa' ? '1fr 1020px' : '1fr 420px',
         gap:0,
-        height:'calc(100vh - 220px)',
+        flex:1, minHeight:0,
       }}>
         {/* Columna principal */}
         <div style={{ padding:fullWidthTabs.has(tab)?0:12, overflow:'auto', height:'100%' }}>
@@ -1368,7 +1369,7 @@ export default function App() {
           {tab==='mapa' && (
             <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
               <div style={{ flex:1, overflow:'hidden', minHeight:0 }}>
-                <PacificMapLeaflet earthquakes={eq.filter(e => (Date.now() - new Date(e.event_time).getTime()) / 86400000 <= 7)} buoys={bu} puertos={data?.mar?.puertos || SIN_PUERTOS} onPuerto={abrirPuerto} focusedEqId={focusedEqId} onClearFocus={clearFocus} />
+                <PacificMapLeaflet earthquakes={sismos.filter(e => (Date.now() - new Date(e.event_time).getTime()) / 86400000 <= 7)} buoys={bu} puertos={data?.mar?.puertos || SIN_PUERTOS} onPuerto={abrirPuerto} focusedEqId={focusedEqId} onClearFocus={clearFocus} />
               </div>
               <MapLegend />
             </div>
@@ -1453,22 +1454,9 @@ export default function App() {
                   <h3 style={{ fontSize:11, color:'#f59e0b', letterSpacing:2, fontWeight:700 }}>FEED SISMICO</h3>
                   <div style={{ width:7, height:7, borderRadius:'50%', background:'#22c55e', animation:'blink 2s infinite' }}/>
                 </div>
-                <div style={{ fontSize:8, color:'#64748b', marginTop:2 }}>7 días · fuentes ≠ IGP · reciente → antiguo</div>
+                <div style={{ fontSize:8, color:'#64748b', marginTop:2 }}>7 días · USGS, EMSC e IGP · reciente → antiguo</div>
               </div>
-              {[...eq]
-                .filter(e => (Date.now() - new Date(e.event_time).getTime())/86400000 <= 7)
-                .filter(e => !(e.source_id||'').toLowerCase().includes('igp'))
-                .sort((a,b) => new Date(b.event_time) - new Date(a.event_time))
-                .slice(0,100).map(e => {
-                const c=sevColor(e.severity), isFocused=e.id===focusedEqId;
-                return (
-                  <div key={e.id} onClick={()=>focusEq(e.id)} style={{ padding:'6px 8px', borderRadius:6, marginBottom:4, borderLeft:`3px solid ${c}`, background:isFocused?'#1e3a5f44':'#0d1a2e44', cursor:'pointer', outline:isFocused?`1px solid ${c}`:'none', transition:'background 0.2s' }} title="Ver en mapa">
-                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}><span style={{ fontSize:13, fontWeight:700, color:c, fontFamily:"'Orbitron'" }}>M{e.magnitude}</span><span style={{ fontSize:8, color:'#94a3b8' }}>{new Date(e.event_time).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>
-                    <div style={{ fontSize:9, color:'#cbd5e1', marginTop:1 }}>{e.place}</div>
-                    <div style={{ display:'flex', gap:6, marginTop:2, alignItems:'center' }}><span style={{ fontSize:8, color:'#94a3b8' }}>Prof:{e.depth_km}km</span><span style={{ fontSize:8, color:'#f59e0b', fontWeight:700, background:'#f59e0b18', padding:'1px 5px', borderRadius:3, letterSpacing:0.5 }}>{(e.source_id||'?').toUpperCase()}</span></div>
-                  </div>
-                );
-              })}
+              <FeedSismico sismos={sismos} focusedEqId={focusedEqId} onFocus={focusEq} />
               <div style={{ marginTop:'auto', borderTop:'1px solid #1e3a5f', paddingTop:8, display:'flex', justifyContent:'space-between' }}>
                 <span style={{ fontSize:9, color:'#f59e0b', fontWeight:700 }}>MICROHELP v3.0</span>
                 <span style={{ fontSize:9, color:'#22c55e', fontWeight:700 }}>DATOS REALES</span>
@@ -1519,20 +1507,7 @@ export default function App() {
                   <h3 style={{ fontSize:12, color:'#fbbf24', letterSpacing:2, fontWeight:700 }}>FEED SISMICO</h3>
                   <div style={{ width:8, height:8, borderRadius:'50%', background:'#22c55e', animation:'blink 2s infinite' }}/>
                 </div>
-                {[...eq]
-                  .filter(e => (Date.now() - new Date(e.event_time).getTime())/86400000 <= 7)
-                  .filter(e => !(e.source_id||'').toLowerCase().includes('igp'))
-                  .sort((a,b) => new Date(b.event_time) - new Date(a.event_time))
-                  .slice(0,100).map(e => {
-                  const c=sevColor(e.severity), isFocused=e.id===focusedEqId;
-                  return (
-                    <div key={e.id} onClick={()=>focusEq(e.id)} style={{ padding:'7px 10px', borderRadius:6, marginBottom:4, borderLeft:`4px solid ${c}`, background:isFocused?'#1e3a5f44':'#0d1a2e44', cursor:'pointer', outline:isFocused?`1px solid ${c}`:'none', transition:'background 0.2s' }} title="Ver en mapa">
-                      <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center' }}><span style={{ fontSize:14, fontWeight:700, color:c, fontFamily:"'Orbitron'" }}>M{e.magnitude}</span><span style={{ fontSize:9, color:'#94a3b8' }}>{new Date(e.event_time).toLocaleString('es-PE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</span></div>
-                      <div style={{ fontSize:10, color:'#cbd5e1', marginTop:2 }}>{e.place}</div>
-                      <div style={{ display:'flex', gap:8, marginTop:2, alignItems:'center' }}><span style={{ fontSize:9, color:'#94a3b8' }}>Prof:{e.depth_km}km</span><span style={{ fontSize:9, color:'#f59e0b', fontWeight:700, background:'#f59e0b18', padding:'1px 6px', borderRadius:3, letterSpacing:0.5 }}>{(e.source_id||'?').toUpperCase()}</span></div>
-                    </div>
-                  );
-                })}
+                <FeedSismico sismos={sismos} focusedEqId={focusedEqId} onFocus={focusEq} grande />
               </div>
             </div>
             <div style={{ borderTop:'1px solid #1e3a5f', padding:'8px 12px', display:'flex', justifyContent:'space-between' }}>

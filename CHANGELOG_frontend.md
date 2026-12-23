@@ -9,10 +9,14 @@
 
 ### Agregado
 - `MapaOleaje.jsx` (v1.0) — en OLEAJE: mapa del Perú con la costa pintada según la intensidad que anuncia la DHN y los puertos con la ola prevista (NOAA).
-- Botón «PERÚ» en MAPA y en OLEAJE: centra el mapa en el Perú.
+- `FeedSismico.jsx` (v1.0) — FEED SÍSMICO incluye los reportes del IGP de 7 días, en rojo y blanco y con la hora real del sismo; también salen en el mapa. Antes la lista los excluía.
+- `Bandera.jsx` (v1.0) — bandera del país en cada sismo (`public/flags`, flag-icons, MIT). Probado con 1714 lugares: 1701 con bandera; el resto es alta mar.
+- Botón «PERÚ», rojo y blanco, en MAPA y en OLEAJE: centra el mapa en el Perú.
 - `Marca.jsx` (v1.0) — «OceanWatch» en cursiva (Pacifico, licencia OFL) y dos colores, con el logotipo oficial de MICROHELP. Se usa en el encabezado y en el ingreso.
 
 ### Modificado
+- Los seis indicadores (sismos, alertas, críticos, boyas, fuentes y riesgo) pasan a la franja del encabezado, en pequeño: todas las pestañas ganan unos 100 píxeles de alto.
+- La lista ya no se corta en 100 sismos: muestra los 7 días. Requiere backend v2.5.2 para los IGP de toda la semana; con uno anterior muestra los últimos cinco.
 - `GraficoOleaje.jsx` (v1.1) — la silueta de la costa pasa a ser el mapa.
 - Ícono de la pestaña del navegador: `favicon.svg`. `oceanwatch-logo.png` queda en `public/` sin uso.
 
