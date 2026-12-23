@@ -21,6 +21,7 @@ import { NombreOceanWatch, LogoMicrohelp } from './Marca';
 import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos de oleaje
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
 import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
+import ModuloTemperatura from './ModuloTemperatura';
 
 /* ════════════════════════════════════════════
    CONFIG
@@ -1275,10 +1276,10 @@ export default function App() {
     {l:'RIESGO',  v:k.risk_level||'BAJO',                      c:rC},
   ];
 
-  const tabs      = ['mapa','analytics','alertas','tsunami','mareografo','oleaje','boyas','fuentes','umbrales','aria','vigia',...(isAdmin?['usuarios']:[])];
-  const tabColors = { aria:'#8b5cf6', vigia:'#06b6d4', analytics:'#06b6d4', mareografo:'#06b6d4', oleaje:'#38bdf8', tsunami:'#00E5FF', usuarios:'#ef4444', fuentes:'#00bfff' };
-  const tabLabels = { mapa:'MAPA', analytics:'ANALYTICS', alertas:'ALERTAS', tsunami:'🌊 TSUNAMI', mareografo:'MAREOGRAFO', oleaje:'🌊 OLEAJE', boyas:'BOYAS', fuentes:'FUENTES', umbrales:'UMBRALES', aria:'ARIA (IA)', vigia:'🔭 VIGIA (IA)', usuarios:'👤 USUARIOS' };
-  const fullWidthTabs = new Set(['mareografo','tsunami','oleaje']);
+  const tabs      = ['mapa','analytics','alertas','tsunami','mareografo','oleaje','temperatura','boyas','fuentes','umbrales','aria','vigia',...(isAdmin?['usuarios']:[])];
+  const tabColors = { aria:'#8b5cf6', vigia:'#06b6d4', analytics:'#06b6d4', mareografo:'#06b6d4', oleaje:'#38bdf8', temperatura:'#fb923c', tsunami:'#00E5FF', usuarios:'#ef4444', fuentes:'#00bfff' };
+  const tabLabels = { mapa:'MAPA', analytics:'ANALYTICS', alertas:'ALERTAS', tsunami:'🌊 TSUNAMI', mareografo:'MAREOGRAFO', oleaje:'🌊 OLEAJE', temperatura:'🌡️ TEMPERATURA', boyas:'BOYAS', fuentes:'FUENTES', umbrales:'UMBRALES', aria:'ARIA (IA)', vigia:'🔭 VIGIA (IA)', usuarios:'👤 USUARIOS' };
+  const fullWidthTabs = new Set(['mareografo','tsunami','oleaje','temperatura']);
 
   return (
     <div style={{ background:'#050b18', color:'#e2e8f0', height:'100vh', display:'flex', flexDirection:'column', overflow:'hidden', fontFamily:"'JetBrains Mono',monospace" }}>
@@ -1327,10 +1328,10 @@ export default function App() {
       <div style={{ display:'flex', padding:'0 20px', background:'#070e1f', borderBottom:'2px solid #1e3a5f', overflowX:'auto', flexShrink:0 }}>
         {tabs.map(t => (
           <button key={t} onClick={()=>setTab(t)} style={{
-            padding:'14px 20px', background:tab===t?'#1e3a5f':'transparent',
+            padding:'14px 13px', background:tab===t?'#1e3a5f':'transparent',
             border:'none', borderBottom:tab===t?`3px solid ${tabColors[t]||'#f59e0b'}`:'3px solid transparent',
             color:tab===t?(tabColors[t]||'#fbbf24'):'#e2e8f0',
-            cursor:'pointer', fontSize:15, fontWeight:700, letterSpacing:2, fontFamily:'inherit', whiteSpace:'nowrap',
+            cursor:'pointer', fontSize:15, fontWeight:700, letterSpacing:1, fontFamily:'inherit', whiteSpace:'nowrap',
           }}>
             {tabLabels[t]||t.toUpperCase()}
             {t==='alertas'&&alVigentes.length>0&&<span style={{ background:'#ef4444', color:'#fff', borderRadius:10, padding:'2px 8px', fontSize:11, fontWeight:700, marginLeft:8 }}>{alVigentes.length}</span>}
@@ -1363,6 +1364,7 @@ export default function App() {
           {tab==='tsunami'    && <div style={{ padding:16, height:'100%', overflow:'auto' }}><TsunamiTracker backendUrl="https://cnat-backend-1.onrender.com" /></div>}
           {tab==='mareografo' && <TideGaugeMap estacionInicial={estacionMar} />}
           {tab==='oleaje'     && <ModuloOleaje mar={data?.mar} />}
+          {tab==='temperatura' && <ModuloTemperatura />}
 
           {tab==='boyas' && (
             <div>

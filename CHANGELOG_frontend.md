@@ -5,6 +5,19 @@
 
 ---
 
+## [v3.9.0 provisional] — 23/12/2026 · Temperatura del mar
+
+El número se fija al publicar: otras ramas usan 3.8.0.
+
+### Agregado
+- Pestaña TEMPERATURA (`ModuloTemperatura.jsx`, `temperaturaMar.js` v1.0): mapamundi centrado en el Pacífico con la temperatura del mar por franjas, frente a lo normal o en °C. Zonas Niño 1+2 y Niño 3.4, seis puertos, valor al tocar el mar y comparación con hace 1, 2 y 3 meses.
+- Fuente: NASA GIBS, análisis diario GHRSST MUR v4.1. Libre y sin llave. Las franjas y los números salen del valor de cada píxel, según la tabla de colores de la NASA.
+
+### Modificado
+- Las pestañas ocupan menos ancho para que quepa la nueva.
+
+---
+
 ## [v3.7.0] — 23/12/2026 · Más fuentes oficiales del Pacífico
 
 Requiere el backend v2.6.0.
