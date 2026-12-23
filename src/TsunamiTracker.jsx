@@ -255,7 +255,16 @@ const featureToPaths=(f)=>{
 
 // ─── MAPA SVG ─────────────────────────────────────────
 function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseDown,onMouseMove,onMouseUp,onMouseLeave,worldPaths=[]}){
-  if(!event)return null;
+  // Sin sismo elegido se ve igual el mapamundi, no un recuadro vacío
+  if(!event)return(
+    <svg data-mapa="mundo" ref={mapRef} viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`} style={{width:'100%',height:'100%',display:'block',cursor:'grab',userSelect:'none'}}
+      onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove} onMouseUp={onMouseUp} onMouseLeave={onMouseLeave}>
+      <rect x={0} y={0} width={MC.width} height={MC.height} fill="#0A1530"/>
+      {worldPaths.map((d,i)=><path key={i} d={d} fill="#1A2E4A" fillOpacity={0.9} stroke="#2d6a9f" strokeWidth={0.8} strokeOpacity={0.85} strokeLinejoin="round"/>)}
+      {[['PERÚ',-10,-76,'#D4AF37'],['CHILE',-30,-70.5,'#94a3b8'],['JAPÓN',36.5,138.5,'#94a3b8'],['MÉXICO',23,-103,'#94a3b8'],['AUSTRALIA',-26,135,'#94a3b8']].map(([n,la,lo,c])=>{const p=pC(la,lo);return<text key={n} x={p.x} y={p.y} fill={c} fontSize={11} fontFamily="'Space Mono',monospace" fontWeight="bold" textAnchor="middle" style={{pointerEvents:'none'}}>{n}</text>;})}
+      <text x={viewBox.x+viewBox.w/2} y={viewBox.y+viewBox.h*0.55} fill="#e2e8f0" fontSize={14} fontFamily="'Space Mono',monospace" textAnchor="middle" style={{pointerEvents:'none'}}>{worldPaths.length?'Pulsa SIMULAR o elige un sismo':'Cargando mapa mundial...'}</text>
+    </svg>
+  );
   const epi=pC(event.epicenter.lat,event.epicenter.lon);
   const fp=event.faultParams||{strike:0,dip:20,rake:90,lengthKm:200};
   const rupPts=ruptureEndpoints(event.epicenter,fp.strike,fp.lengthKm||200);
