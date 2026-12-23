@@ -1,5 +1,5 @@
 /**
- * TsunamiTracker.jsx — OceanWatch · MICROHELP v4.0
+ * TsunamiTracker.jsx — OceanWatch · MICROHELP v4.1
  * Réplica exacta del demo HTML:
  * - Proyección centrada en Pacífico (lon 100..300)
  * - GeoJSON real de continentes
@@ -58,13 +58,16 @@ const deepAmplitude=(m,distKm,dipDeg=20)=>{
   const spread=dl>r0?Math.sqrt(r0/dl):1;
   return s.a0*spread;
 };
+// Una sola velocidad para todo: el dibujo de la ola, el reloj, los km restantes y el aviso «LLEGÓ».
+const frontSpeedKmh=(b,fp)=>waveSpeedKmh(OD)*(0.95+0.05*directionalRadiusFactor(b,fp.strike,fp.rake));
 const waveFrontRadiusKm=(eh)=>waveSpeedKmh(OD)*eh;
-const hasWaveArrived=(epi,tgt,eh,fp)=>{
-  const d=haversineKm(epi.lat,epi.lon,tgt.lat,tgt.lon);
-  const b=bearingDeg(epi.lat,epi.lon,tgt.lat,tgt.lon);
-  const df=directionalRadiusFactor(b,fp.strike,fp.rake);
-  const effectiveDf=Math.max(0.72,df);
-  return waveFrontRadiusKm(eh)*effectiveDf>=d;
+const portArrived=(port,eh)=>eh>=port.etaHrs;
+// Punto al que se llega sobre la Tierra redonda, a cierta distancia y rumbo
+const destination=(epi,b,km)=>{
+  const a=km/ER,br=b*D2R,p1=epi.lat*D2R;
+  const p2=Math.asin(Math.sin(p1)*Math.cos(a)+Math.cos(p1)*Math.sin(a)*Math.cos(br));
+  const dl=Math.atan2(Math.sin(br)*Math.sin(a)*Math.cos(p1),Math.cos(a)-Math.sin(p1)*Math.sin(p2));
+  return{lat:p2*R2D,lon:((epi.lon+dl*R2D+540)%360)-180};
 };
 const classifyAlert=(h)=>{
   if(h<0.3)return{level:0,color:'#4CAF50',label:'SIN AMENAZA'};
@@ -90,24 +93,32 @@ const pC=(lat,lon)=>({
 });
 
 // ─── ARCOS PARABÓLICOS (idéntico al demo) ────────────
-const computeFrontArc=(epi,waveRadiusKm,fp,centerBearing,nPoints=40,arcSpread=70)=>{
+// Frente de la ola a las `eh` horas; `lag` (0 a 1) atrasa las crestas que vienen detrás.
+const computeFrontArc=(epi,eh,fp,centerBearing,nPoints=40,arcSpread=70,lag=1)=>{
   const points=[];
   for(let i=0;i<=nPoints;i++){
-    const angleOffset=-arcSpread/2+(arcSpread*i/nPoints);
-    const b=(centerBearing+angleOffset+360)%360;
-    const df=directionalRadiusFactor(b,fp.strike,fp.rake);
-    const r=waveRadiusKm*df;
-    const br=b*D2R;
-    const latOffset=(r*Math.cos(br))/111;
-    const lonOffset=(r*Math.sin(br))/(111*Math.cos(epi.lat*D2R));
-    points.push({lat:epi.lat+latOffset,lon:epi.lon+lonOffset,intensity:radiationPattern(b,fp.strike,fp.rake)});
+    const b=(centerBearing-arcSpread/2+arcSpread*i/nPoints+360)%360;
+    points.push({...destination(epi,b,frontSpeedKmh(b,fp)*eh*lag),intensity:radiationPattern(b,fp.strike,fp.rake)});
   }
   return points;
 };
-const pointsToPath=(points)=>{
-  if(!points.length)return'';
-  return points.map((p,i)=>{const proj=pC(p.lat,p.lon);return`${i===0?'M':'L'}${proj.x.toFixed(1)},${proj.y.toFixed(1)}`;}).join(' ');
+// Arco hacia el océano: media vuelta, o más si hace falta para alcanzar todos los puertos
+const oceanSpread=(center,ports)=>2*Math.min(170,Math.max(90,...ports.map(p=>{
+  const a=Math.abs(p.bearing-center)%360;return Math.min(a,360-a)+10;})));
+// Tramos del frente: más brillantes donde va más energía. Se corta donde el mapa da la vuelta.
+const frontSegments=(points,step=6)=>{
+  const xy=points.map(p=>pC(p.lat,p.lon)),out=[];
+  for(let i=0;i<xy.length-1;i+=step){
+    const n=Math.min(i+step,xy.length-1);let d='';
+    for(let k=i;k<=n;k++)d+=`${k===i||Math.abs(xy[k].x-xy[k-1].x)>MC.width*0.3?'M':'L'}${xy[k].x.toFixed(1)},${xy[k].y.toFixed(1)}`;
+    out.push({d,o:0.45+0.55*points[Math.round((i+n)/2)].intensity});
+  }
+  return out;
 };
+
+// Borde del Pacífico: recorta la ola para que no aparezca en el Atlántico ni en el Caribe
+const PACIFICO=[[70,100],[70,-160],[50,-115],[30,-105],[18,-95],[14,-88],[8.8,-80],[5,-75],[-10,-74],[-20,-66],[-40,-70],[-56,-67],[-60,-67],[-60,100]]
+  .map(([la,lo])=>{const p=pC(la,lo);return`${p.x.toFixed(1)},${p.y.toFixed(1)}`;}).join(' ');
 
 // ─── PUERTOS PERÚ ────────────────────────────────────
 const PP=[
@@ -127,8 +138,7 @@ const calcETAs=(event)=>{
     const b=bearingDeg(event.epicenter.lat,event.epicenter.lon,port.lat,port.lon);
     const rf=radiationPattern(b,fp.strike,fp.rake);
     const df=directionalRadiusFactor(b,fp.strike,fp.rake);
-    const spd=waveSpeedKmh(OD)*(0.95+0.05*df);
-    const etaHrs=d/spd;
+    const etaHrs=d/frontSpeedKmh(b,fp);
     const coastH=greensLaw(deepAmplitude(event.magnitude,d,fp.dip)*rf,OD,port.coastDepth);
     const coastHLegacy=greensLaw(ih*rf,4000,port.coastDepth);
     const alert=classifyAlert(coastH);
@@ -150,7 +160,7 @@ const DEMO_SCENARIOS=[
     usgsUrl:'https://earthquake.usgs.gov/earthquakes/eventpage/usc000nzvd',
     color:'#FB8C00',source:'DEMO',
     description:'Sismo frente a costa norte de Chile. Impacto directo en puertos peruanos en ~1-3h.',
-    zoomVB:{x:100,y:180,w:580,h:380},
+    zoomVB:{x:300,y:205,w:620,h:272},
   },
   {
     id:'demo-tohoku-2011',
@@ -176,7 +186,7 @@ const DEMO_SCENARIOS=[
     usgsUrl:'https://earthquake.usgs.gov/earthquakes/eventpage/official20100227063411530_30',
     color:'#8E24AA',source:'DEMO',
     description:'Gran sismo en Chile central. Energía principal hacia el Oeste/Suroeste. Afectó Perú en ~4-6h.',
-    zoomVB:{x:80,y:200,w:620,h:380},
+    zoomVB:{x:330,y:290,w:570,h:250},
   },
   {
     id:'demo-kamchatka-2006',
@@ -282,13 +292,12 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
     for(let i=0;i<5;i++){
       const rf=1-(i*0.10);
       if(rf>0.3){
-        const r=waveKm*rf;
         primaryCrests.push({
-          points:computeFrontArc(event.epicenter,r,fp,dipDir,60,90),
+          points:computeFrontArc(event.epicenter,elapsedHours,fp,dipDir,120,oceanSpread(dipDir,portsETA),rf),
           opacity:0.85-(i*0.12),width:i===0?3:1.5,isMain:i===0
         });
         oppositeCrests.push({
-          points:computeFrontArc(event.epicenter,r,fp,oppDir,30,50),
+          points:computeFrontArc(event.epicenter,elapsedHours,fp,oppDir,30,50,rf),
           opacity:(0.85-(i*0.12))*0.20,width:i===0?1.5:0.8,isMain:i===0
         });
       }
@@ -331,6 +340,7 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
           <stop offset="80%" stopColor="#060B1F"/>
           <stop offset="100%" stopColor="#030614"/>
         </radialGradient>
+        <clipPath id="soloPacifico"><polygon points={PACIFICO}/></clipPath>
         <filter id="glow"><feGaussianBlur stdDeviation="4" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <filter id="sglow"><feGaussianBlur stdDeviation="2" result="cb"/><feMerge><feMergeNode in="cb"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
         <marker id="arrowCyan" markerWidth="12" markerHeight="12" refX="10" refY="4" orient="auto">
@@ -359,9 +369,22 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
           strokeDasharray={isEq?'0':isTr?'4,4':'2,3'}/>;
       })}
 
+      {/* CRESTAS — van debajo de los continentes: la ola se ve solo en el mar y toca la costa al llegar */}
+      <g clipPath="url(#soloPacifico)">
+      <g data-ola="opuesta" fill="none" stroke="#FFD700" filter="url(#sglow)">
+        {oppositeCrests.flatMap((c,i)=>frontSegments(c.points).map((t,k)=>(
+          <path key={`o${i}-${k}`} d={t.d} strokeWidth={c.isMain?1:0.5} strokeOpacity={c.isMain?0.18:0.08}/>)))}
+      </g>
+      <g data-ola="principal" fill="none" filter="url(#sglow)">
+        {primaryCrests.flatMap((c,i)=>frontSegments(c.points).map((t,k)=>(
+          <path key={`p${i}-${k}`} d={t.d} stroke={c.isMain?'#FFE600':'#FFD700'} strokeWidth={c.isMain?c.width+1:c.width}
+            strokeOpacity={t.o*(c.isMain?1:0.6)}/>)))}
+      </g>
+      </g>
+
       {/* CONTINENTES (GeoJSON real del demo) */}
       {worldPaths.map((d,i)=>(
-        <path key={`f${i}`} d={d} fill="#1A2E4A" fillOpacity={0.9} stroke="none"/>
+        <path key={`f${i}`} d={d} fill="#182b46" stroke="none"/>
       ))}
       {worldPaths.map((d,i)=>(
         <path key={`s${i}`} d={d} fill="none" stroke="#2d6a9f" strokeWidth={0.8} strokeOpacity={0.85} strokeLinejoin="round"/>
@@ -370,20 +393,6 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
       {/* LÍNEA GUÍA EPICENTRO → CALLAO */}
       <line x1={epi.x} y1={epi.y} x2={callaoSVG.x} y2={callaoSVG.y}
         stroke="#D4AF37" strokeWidth={1} strokeOpacity={0.15} strokeDasharray="3,6"/>
-
-      {/* CRESTAS OPUESTAS (debajo) */}
-      {oppositeCrests.map((c,i)=>(
-        <path key={`opp${i}`} d={pointsToPath(c.points)} fill="none"
-          stroke="#FFD700" strokeWidth={c.isMain?1:0.5} strokeOpacity={c.isMain?0.18:0.08}
-          filter={c.isMain?'url(#sglow)':''}/>
-      ))}
-
-      {/* CRESTAS PRIMARIAS — amarillo chillón para máxima visibilidad */}
-      {primaryCrests.map((c,i)=>(
-        <path key={`prim${i}`} d={pointsToPath(c.points)} fill="none"
-          stroke={c.isMain?"#FFE600":"#FFD700"} strokeWidth={c.isMain?c.width+1:c.width} strokeOpacity={c.isMain?1.0:0.75}
-          filter={c.isMain?'url(#glow)':'url(#sglow)'}/>
-      ))}
 
       {/* FLECHAS DE DIRECCIÓN */}
       {showWaves&&(
@@ -411,7 +420,7 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
       {/* PUERTOS PERUANOS */}
       {portsETA.map(port=>{
         const p=pC(port.lat,port.lon);
-        const arrived=hasWaveArrived(event.epicenter,port,elapsedHours,event.faultParams||{strike:0,rake:90});
+        const arrived=portArrived(port,elapsedHours);
         const color=arrived?port.alert.color:'#FFB300';
         return(
           <g key={port.id}>
@@ -616,11 +625,10 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
 
   // ── Datos derivados ───────────────────────────────
   const callao=portsETA.find(p=>p.id==='callao');
-  const callaoArrived=callao&&selectedEq?hasWaveArrived(selectedEq.epicenter,callao,elapsed,selectedEq.faultParams||{strike:0,rake:90}):false;
+  const callaoArrived=callao&&selectedEq?portArrived(callao,elapsed):false;
   const remainingCallao=callao?Math.max(0,callao.etaHrs-elapsed):null;
   const percentComplete=callao?Math.min(100,(elapsed/callao.etaHrs)*100):0;
-  const waveKm=waveFrontRadiusKm(elapsed);
-  const distTraveled=callao?waveKm*callao.dirRadFactor:0;
+  const distTraveled=callao?callao.distKm*Math.min(1,elapsed/callao.etaHrs):0;
   const remainingKm=callao?Math.max(0,(callao.distKm||0)-distTraveled):0;
   const maxAlert=portsETA.reduce((mx,p)=>(p.alert.level>(mx?.alert?.level??-1)?p:mx),null);
 
@@ -872,7 +880,7 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
                 <span>PUERTO</span><span>ETA</span><span>DIST</span><span>ALTURA</span>
               </div>
               {portsETA.map(port=>{
-                const arrived=hasWaveArrived(selectedEq.epicenter,port,elapsed,selectedEq.faultParams||{strike:0,rake:90});
+                const arrived=portArrived(port,elapsed);
                 return(
                   <div key={port.id} style={{padding:'5px 8px',marginBottom:3,borderRadius:4,background:port.alert.bg||'rgba(0,0,0,0.2)',border:`1px solid ${port.alert.color}20`,display:'grid',gridTemplateColumns:'65px 1fr 60px 75px',gap:5,alignItems:'center',fontSize:10}}>
                     <span style={{color:arrived?port.alert.color:'#E0E6F0',fontWeight:arrived?'bold':'normal'}}>
