@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { llamarIA } from './llamarIA';
 
 /**
  * AutoReport.jsx — ARIA::ANÁLISIS  (el "piloto" del OceanWatch)
@@ -11,8 +12,6 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
  */
 
 // ─── Endpoint seguro: Edge Function "aria" (proxy del lado servidor) ───
-const ARIA_ENDPOINT =
-  'https://zgcjggfbdpfbmivwqjvt.supabase.co/functions/v1/aria';
 
 function buildPrompt(data) {
   const k   = data?.kpis        || {};
@@ -153,13 +152,9 @@ export default function AutoReport({ data }) {
     setLoading(true); setDisplayText(''); setReport('');
     try {
       // ── Llamada SEGURA: pasa por la Edge Function "aria" (no expone la llave) ──
-      const r = await fetch(ARIA_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const r = await llamarIA({
           messages:   [{ role: 'user', content: buildPrompt(data) }],
           max_tokens: 500,
-        }),
       });
       const d = await r.json();
       const texto = d.response || d.error || 'Error';

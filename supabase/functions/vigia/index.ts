@@ -1,5 +1,5 @@
 // VIGIA - Asistente de OceanWatch
-// Edge Function v3
+// Edge Function v4 — exige sesión iniciada de un usuario activo
 // MICROHELP © 2026
 //
 // v3: Prompt jerárquico — sismos locales/cercanos al Perú en PRIMERA PLANA
@@ -12,6 +12,21 @@ const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// ─── Solo responde a quien inició sesión en OceanWatch y sigue activo ───
+async function usuarioActivo(req: Request): Promise<boolean> {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return false;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data, error } = await admin.auth.getUser(token);      // la clave pública del sitio no pasa: no es una sesión
+  if (error || !data?.user) return false;
+  const { data: perfil } = await admin.from("cnat_users").select("active").eq("id", data.user.id).maybeSingle();
+  return perfil?.active === true;
+}
+const sinAcceso = () => new Response(
+  JSON.stringify({ error: "Tu sesión terminó o no tienes acceso. Vuelve a entrar a OceanWatch." }),
+  { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+);
 
 // ─── Distancia aproximada en km entre dos puntos ───
 function distanciaKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -46,6 +61,8 @@ serve(async (req) => {
   }
 
   try {
+    if (!(await usuarioActivo(req))) return sinAcceso();
+
     const { message, conversationHistory = [] } = await req.json();
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;

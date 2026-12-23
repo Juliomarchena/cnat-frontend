@@ -1,5 +1,6 @@
 // ARIA - Asistente IA de OceanWatch
 // Edge Function (proxy seguro)
+// Versión 5: exige sesión iniciada y limita el tamaño de cada pedido
 // MICROHELP © 2026
 //
 // Esta función recibe el system prompt y los mensajes desde el frontend,
@@ -7,11 +8,27 @@
 // y reenvía la petición a Claude. La llave NUNCA viaja al navegador.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// ─── Solo responde a quien inició sesión en OceanWatch y sigue activo ───
+async function usuarioActivo(req: Request): Promise<boolean> {
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return false;
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data, error } = await admin.auth.getUser(token);      // la clave pública del sitio no pasa: no es una sesión
+  if (error || !data?.user) return false;
+  const { data: perfil } = await admin.from("cnat_users").select("active").eq("id", data.user.id).maybeSingle();
+  return perfil?.active === true;
+}
+const sinAcceso = () => new Response(
+  JSON.stringify({ error: "Tu sesión terminó o no tienes acceso. Vuelve a entrar a OceanWatch." }),
+  { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+);
 
 serve(async (req) => {
   // Responder al preflight de CORS
@@ -20,8 +37,16 @@ serve(async (req) => {
   }
 
   try {
+    if (!(await usuarioActivo(req))) return sinAcceso();
+
     // El frontend nos manda el system prompt ya armado y los mensajes
     const { system, messages, max_tokens } = await req.json();
+
+    // Topes: ningún pedido legítimo de OceanWatch se acerca a ellos
+    if (!Array.isArray(messages) || !messages.length || JSON.stringify([system, messages]).length > 400000) {
+      return new Response(JSON.stringify({ error: "Pedido no válido o demasiado largo." }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     // La llave vive SOLO en el servidor (secret de Supabase)
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY")!;
@@ -35,7 +60,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: "claude-sonnet-4-6",
-        max_tokens: max_tokens || 2000,
+        max_tokens: Math.min(Number(max_tokens) || 2000, 2000),
         system: system,
         messages: messages,
       }),

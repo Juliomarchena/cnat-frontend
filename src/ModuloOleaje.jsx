@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient';
 import PanelOlas from './PanelOlas';
 import NivelPuertos from './NivelPuertos';
 import ResumenOleaje from './ResumenOleaje';
+import { llamarIA } from './llamarIA';
 
 /**
  * ModuloOleaje.jsx — versión 1.3 (22/12/2026)
@@ -19,7 +20,6 @@ import ResumenOleaje from './ResumenOleaje';
  * La altura de ola la informa el aviso oficial de la DHN.
  */
 
-const ARIA_ENDPOINT = 'https://zgcjggfbdpfbmivwqjvt.supabase.co/functions/v1/aria';
 const REFRESCO_MS   = 10 * 60 * 1000;   // vuelve a leer cada 10 minutos
 
 // ─── Nombres legibles de las estaciones ───
@@ -130,14 +130,10 @@ export default function ModuloOleaje({ mar }) {
     setRedact(true); setReporte(''); setCopiado(false);
     const generado = new Date();
     try {
-      const r = await fetch(ARIA_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const r = await llamarIA({
           system: construirPrompt(conDatos, sinDatos, hora(generado)),
           messages: [{ role:'user', content:'Redacta el reporte de oleaje y nivel del mar del litoral peruano con las lecturas actuales.' }],
           max_tokens: 1800,
-        }),
       });
       const d = await r.json();
       setReporte(d.response || d.error || 'ARIA no devolvió texto.');

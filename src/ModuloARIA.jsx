@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import AutoReport from './AutoReport';
+import { llamarIA } from './llamarIA';
 
 /**
  * ModuloARIA.jsx
@@ -16,8 +17,6 @@ import AutoReport from './AutoReport';
  */
 
 // ─── Endpoint seguro: Edge Function "aria" (proxy del lado servidor) ───
-const ARIA_ENDPOINT =
-  'https://zgcjggfbdpfbmivwqjvt.supabase.co/functions/v1/aria';
 
 // ─── Coordenadas de referencia del Perú ───
 const PERU_CENTER = { lat: -9.19, lon: -75.01 };
@@ -257,14 +256,10 @@ export default function ModuloARIA({ data }) {
 
     try {
       // ── Llamada SEGURA: pasa por la Edge Function "aria" (no expone la llave) ──
-      const r = await fetch(ARIA_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const r = await llamarIA({
           system:     buildSystemPrompt(data),
           messages:   newMsgs.map(m => ({ role: m.role, content: m.content })),
           max_tokens: 2000,
-        }),
       });
       const d = await r.json();
       setMessages(prev => [

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { promptResumenOleaje } from './resumenOleajePrompt';
+import { llamarIA } from './llamarIA';
 
 /**
  * ResumenOleaje.jsx — v1.1
@@ -8,7 +9,6 @@ import { promptResumenOleaje } from './resumenOleajePrompt';
  * El último texto se guarda en el navegador para no pedirlo otra vez al cambiar de pestaña;
  * cada vez que se entra a OLEAJE se escribe de nuevo letra por letra, como ARIA::ANÁLISIS en MAPA.
  */
-const ENDPOINT = 'https://zgcjggfbdpfbmivwqjvt.supabase.co/functions/v1/aria';
 const CLAVE = 'oleaje_resumen_v1', HORA_MS = 3600000;
 const MONO = "'Courier New',monospace";
 const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)); } catch { return null; } };
@@ -26,8 +26,7 @@ export default function ResumenOleaje({ mar, estaciones, nombre }) {
     if (ocupado.current) return;
     ocupado.current = true; setEstado('pidiendo');
     try {
-      const x = await fetch(ENDPOINT, { method:'POST', headers:{ 'Content-Type':'application/json' },
-        body: JSON.stringify({ messages:[{ role:'user', content:promptResumenOleaje(datos.current) }], max_tokens:700 }) });
+      const x = await llamarIA({ messages:[{ role:'user', content:promptResumenOleaje(datos.current) }], max_tokens:700 });
       const d = await x.json(), texto = String(d.response || '').trim();
       if (!x.ok || !texto || texto.startsWith('{')) throw new Error('respuesta no válida');
       const v = { texto:texto.split('\n').filter(l => l.trim()).join('\n'), hora:Date.now(), firma };
