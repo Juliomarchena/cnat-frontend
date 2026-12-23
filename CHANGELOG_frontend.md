@@ -14,6 +14,7 @@
 
 ### Modificado
 - `ModuloOleaje.jsx` (v1.1) — lo normal pasa a ser agosto 2025 – febrero 2026, antes de El Niño. La referencia anterior, desde abril de 2026, ya venía elevada.
+- Recalculo mensual de lo normal (migración `mar_v1_3`, día 2 de cada mes, 3:30 a. m. de Lima): usa los últimos 24 meses normales de cada puerto y deja fuera los que se apartan más de 10 cm de la referencia fija. Historial en `sea_level_months` y `sea_level_params_hist`.
 - Migraciones en Supabase: `mar_v1_0`, `mar_v1_1`, `mar_v1_2` (tablas `dhn_avisos`, `wave_forecast`, `sea_level_reference`, `sea_level_params`, `sea_level_alerts`).
 
 ---
