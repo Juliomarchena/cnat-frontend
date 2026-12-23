@@ -14,6 +14,7 @@
 ### Corregido
 - El sonido no se reactivaba cuando el navegador lo bloqueaba. Los sismos del IGP nunca activaban la alarma.
 - TSUNAMI: SIMULAR sin sismo elegido inicia la demostración marcada; antes el mapa quedaba negro.
+- TSUNAMI: el mapa de continentes se guarda en `public/geo`; antes se bajaba de una página externa y podía no aparecer.
 - TSUNAMI: la flecha y el frente principal de la ola van hacia el océano; antes apuntaban al continente. Tiempos y alturas no cambian.
 
 ---

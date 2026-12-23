@@ -474,7 +474,7 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
 
   // Cargar GeoJSON mundial (mismo que tab MAPA) al montar
   useEffect(()=>{
-    fetch('https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson')
+    fetch('/geo/world.geojson')   // copia propia: el simulador no depende de otra página
       .then(r=>r.json())
       .then(geo=>{
         const paths=[];
