@@ -5,6 +5,19 @@
 
 ---
 
+## [v3.2.0] — 22/12/2026 · Estado del mar en MAPA
+
+### Agregado
+- `AvisoMar.jsx` (v1.0) — ventana celeste en todas las pestañas: nivel del mar alto por puerto (abre su mareógrafo) y aviso especial de oleaje vigente de la DHN (abre OLEAJE). Una vez por aviso.
+- `PanelOlas.jsx` (v1.0) — en OLEAJE: aviso oficial por zonas, olas previstas de la NOAA y subida estimada en playa.
+- MAPA: puertos peruanos con punto cuadrado según el nivel del mar; al tocarlo se abre su mareógrafo.
+
+### Modificado
+- `ModuloOleaje.jsx` (v1.1) — lo normal pasa a ser agosto 2025 – febrero 2026, antes de El Niño. La referencia anterior, desde abril de 2026, ya venía elevada.
+- Migraciones en Supabase: `mar_v1_0`, `mar_v1_1`, `mar_v1_2` (tablas `dhn_avisos`, `wave_forecast`, `sea_level_reference`, `sea_level_params`, `sea_level_alerts`).
+
+---
+
 ## [v3.1.1] — 22/12/2026 · Aviso de sismos IGP en todas las pestañas
 
 ### Corregido

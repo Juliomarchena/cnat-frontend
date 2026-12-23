@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
+import PanelOlas from './PanelOlas';
 
 /**
- * ModuloOleaje.jsx — versión 1.0 (26/11/2026)
+ * ModuloOleaje.jsx — versión 1.1 (22/12/2026)
  * Pestaña «🌊 OLEAJE» de OceanWatch
  * MICROHELP © 2026
  *
  * - Muestra, para cada estación mareográfica peruana, cuánto está el nivel del mar
- *   por encima de lo habitual (función Supabase nivel_mar_comparado v1.0).
+ *   por encima de lo habitual (función Supabase nivel_mar_comparado v1.1, con referencia anterior a El Niño).
  * - Botón «PEDIR REPORTE DE OLEAJE»: ARIA redacta el reporte con esas lecturas
  *   (llamada segura por la Edge Function "aria"; la llave no viaja al navegador).
  * - El reporte se puede copiar o imprimir / guardar como PDF.
@@ -61,11 +62,11 @@ function construirPrompt(conDatos, sinDatos, generado) {
 
 CONTEXTO
 Vas a redactar el REPORTE DE OLEAJE Y NIVEL DEL MAR del litoral peruano con las lecturas de los mareógrafos de las últimas 24 horas, generado el ${generado} (hora de Lima).
-Cada estación compara su nivel del mar de las últimas 24 horas con lo habitual en esa misma estación (referencia: desde abril de 2026 hasta hace 30 días).
+Cada estación compara su nivel del mar de las últimas 24 horas con lo habitual en esa misma estación (referencia: agosto de 2025 a febrero de 2026, antes de El Niño).
 - subida_nivel_medio_cm: cuánto está el promedio de hoy por encima del promedio habitual.
 - pleamar_sobre_maximo_habitual_cm: cuánto superó la marea más alta de hoy el percentil 99 habitual (el nivel que el mar solo superaba el 1 % de las horas).
 - tendencia_ultima_semana_cm: la misma subida medida en los seis días anteriores.
-- estado: MUY ELEVADO (subida ≥ 20 cm y pleamar más de 20 cm sobre lo habitual), ELEVADO (subida ≥ 10 cm o pleamar sobre lo habitual), NORMAL, REVISAR SENSOR (la diferencia supera 60 cm, lo que indica un cambio de referencia del sensor y no un cambio real).
+- estado: MUY ELEVADO (subida ≥ 30 cm), ELEVADO (subida ≥ 15 cm), NORMAL, REVISAR SENSOR (la diferencia supera 1 metro, lo que indica un cambio de referencia del sensor y no un cambio real).
 
 LECTURAS DE ESTACIONES CON DATOS
 ${JSON.stringify(filas, null, 1)}
@@ -91,7 +92,7 @@ RESTRICCIONES
 - Texto plano: sin asteriscos, sin almohadillas ni tablas. Frases completas. Máximo 450 palabras.`;
 }
 
-export default function ModuloOleaje() {
+export default function ModuloOleaje({ mar }) {
   const [filas,     setFilas]     = useState([]);
   const [cargando,  setCargando]  = useState(true);
   const [error,     setError]     = useState(null);
@@ -221,6 +222,8 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
         ))}
       </div>
 
+      <PanelOlas mar={mar} />
+
       {/* ── Tabla de estaciones ── */}
       <div style={{ background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, overflow:'hidden' }}>
         <table style={{ width:'100%', borderCollapse:'collapse' }}>
@@ -236,7 +239,7 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
           <tbody>
             {conDatos.map(r => {
               const e = ESTADO[r.estado] || ESTADO['SIN DATOS'];
-              const anchoBarra = Math.max(0, Math.min(100, Number(r.anomalia_m) / 0.4 * 100));
+              const anchoBarra = Math.max(0, Math.min(100, Number(r.anomalia_m) / 0.6 * 100));
               return (
                 <tr key={r.code}>
                   <td style={{ ...td, fontWeight:700 }}>{nombre(r)}<div style={{ fontSize:11, color:'#64748b', fontWeight:400 }}>{sector(r.lat).split(' ')[0]}</div></td>
@@ -271,9 +274,9 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
       {/* ── Cómo leer la tabla ── */}
       <div style={{ marginTop:14, padding:14, background:'#0d1a2e', borderLeft:'4px solid #38bdf8', borderRadius:6, fontSize:13, color:'#cbd5e1', lineHeight:1.7 }}>
         <b style={{ color:'#38bdf8' }}>Cómo leer esta pantalla.</b> «Subida del nivel medio» compara el promedio del mar de las últimas 24 horas con el promedio
-        habitual de la misma estación (desde abril de 2026 hasta hace 30 días). «Pleamar sobre el máximo habitual» compara la marea más alta de hoy con el
-        percentil 99 habitual, es decir, el nivel que el mar solo superaba el 1 % de las horas. MUY ELEVADO: subida de 20 cm o más y pleamar más de 20 cm
-        sobre lo habitual. ELEVADO: subida de 10 cm o más, o pleamar sobre lo habitual. REVISAR SENSOR: diferencia mayor de 60 cm, propia de un cambio de
+        normal de la misma estación antes de El Niño (agosto de 2025 a febrero de 2026). «Pleamar sobre el máximo habitual» compara la marea más alta de hoy con el
+        percentil 99 habitual, es decir, el nivel que el mar solo superaba el 1 % de las horas. MUY ELEVADO: subida de 30 cm o más.
+        ELEVADO: subida de 15 cm o más. REVISAR SENSOR: diferencia mayor de 1 metro, propia de un cambio de
         referencia del equipo. Este criterio es de la pantalla y no reemplaza el aviso oficial.
         <br/><b style={{ color:'#f59e0b' }}>¡Cuidado!</b> Los mareógrafos miden el nivel del mar, no la altura de cada ola. La altura de ola y el cierre de puertos
         los establece el aviso de oleaje de la Dirección de Hidrografía y Navegación (DHN).

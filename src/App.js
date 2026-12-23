@@ -12,6 +12,7 @@ import ModuloARIA            from './ModuloARIA';
 import AutoReport            from './AutoReport';
 import PanelIGP              from './PanelIGP';
 import AvisoIGP              from './AvisoIGP';
+import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos de oleaje
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
 import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
 
@@ -328,11 +329,14 @@ function AnalyticsDashboard({ earthquakes = [], buoys = [], sources = [], data =
 /* ════════════════════════════════════════════
    PACIFIC MAP (Leaflet)
    ════════════════════════════════════════════ */
-function PacificMapLeaflet({ earthquakes=[], buoys=[], focusedEqId=null, onClearFocus }) {
+const marColor = e => ({ EXTREMO:'#ef4444', ALERTA:'#38bdf8', 'MUY ELEVADO':'#0ea5e9', ELEVADO:'#7dd3fc', NORMAL:'#94a3b8' }[e] || '#64748b');
+
+function PacificMapLeaflet({ earthquakes=[], buoys=[], puertos=[], focusedEqId=null, onClearFocus, onPuerto }) {
   const mapRef         = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersRef     = useRef([]);
   const buoyMarkersRef = useRef([]);
+  const marMarkersRef  = useRef([]);
 
   useEffect(() => {
     if (!mapRef.current || mapInstanceRef.current) return;
@@ -400,6 +404,32 @@ function PacificMapLeaflet({ earthquakes=[], buoys=[], focusedEqId=null, onClear
     });
   }, [buoys]);
 
+  // ── Puertos: punto cuadrado según el nivel del mar; parpadea en alerta y abre su mareógrafo ──
+  useEffect(() => {
+    if (!mapInstanceRef.current) return;
+    const L = require('leaflet');
+    const map = mapInstanceRef.current;
+    marMarkersRef.current.forEach(m => map.removeLayer(m));
+    marMarkersRef.current = [];
+    puertos.filter(p => p.activo && p.estado !== 'SIN DATOS').forEach(p => {
+      const alerta = p.estado==='ALERTA' || p.estado==='EXTREMO';
+      const c = p.estado==='EXTREMO' ? '#ef4444' : marColor(p.estado);
+      const t = alerta ? 14 : 8;
+      const icon = L.divIcon({
+        className:'',
+        html:`<div style="position:relative;width:${t}px;height:${t}px;cursor:pointer">${alerta?`<div style="position:absolute;inset:0;background:${c};opacity:0.35;animation:pulse-map 1.5s infinite;border-radius:3px"></div>`:''}<div style="position:absolute;inset:0;background:${c};border:1.5px solid #fff;border-radius:3px;box-shadow:0 0 6px ${c}"></div></div>`,
+        iconSize:[t,t], iconAnchor:[t/2,t/2],
+      });
+      const cm = v => v==null ? 's/d' : `${v>=0?'+':''}${Math.round(v*100)} cm`;
+      const m = L.marker([p.lat,p.lon],{ icon, zIndexOffset:alerta?1000:0 });
+      m.bindTooltip(`<div style="font-family:monospace;font-size:11px;line-height:1.6"><b style="color:#38bdf8;font-size:13px">🌊 ${p.nombre}</b><br/><span style="color:${c}">${p.estado}</span><br/>Promedio 24 h: <b>${cm(p.anomalia_24h_m)}</b> sobre lo normal<br/><span style="color:#94a3b8">Clic: ver mareógrafo</span></div>`,
+        { className:'cnat-map-tooltip', direction:'left', offset:[-t,0] });
+      m.on('click', () => onPuerto?.(p.code));
+      m.addTo(map);
+      marMarkersRef.current.push(m);
+    });
+  }, [puertos, onPuerto]);
+
   useEffect(() => {
     if (!mapInstanceRef.current || !focusedEqId) return;
     const eq = earthquakes.find(e => e.id === focusedEqId);
@@ -434,6 +464,13 @@ function MapLegend() {
           <span style={{ fontSize:10, color:c }}>{l}</span>
         </div>
       )}
+      <span style={{ color:'#1e3a5f', fontSize:10 }}>|</span>
+      {[['#94a3b8','Mar normal'],['#7dd3fc','Mar elevado'],['#0ea5e9','Mar muy elevado']].map(([c,l]) =>
+        <div key={l} style={{ display:'flex', alignItems:'center', gap:5 }}>
+          <div style={{ width:9, height:9, borderRadius:2, background:c, border:'1.5px solid #fff' }} />
+          <span style={{ fontSize:10, color:c }}>{l}</span>
+        </div>
+      )}
       <span style={{ fontSize:9, color:'#475569' }}>• Halo parpadeante = mayor peligro</span>
     </div>
   );
@@ -442,7 +479,7 @@ function MapLegend() {
 /* ════════════════════════════════════════════
    TIDE GAUGE MAP (Mareógrafo)
    ════════════════════════════════════════════ */
-function TideGaugeMap() {
+function TideGaugeMap({ estacionInicial=null }) {
   const [stations,        setStations]        = useState([]);
   const [selectedStation, setSelectedStation] = useState(null);
   const [tideData,        setTideData]        = useState([]);
@@ -614,6 +651,14 @@ function TideGaugeMap() {
     } catch (e) { console.error('[OceanWatch] Error datos marea:', e); }
     setLoadingTide(false);
   }, [hours]);
+
+  // Llegada desde un aviso o desde MAPA: abre directo la curva de ese puerto
+  const inicialRef = useRef(null);
+  useEffect(() => {
+    if (!estacionInicial || loadingStations || inicialRef.current === estacionInicial) return;
+    inicialRef.current = estacionInicial;
+    handleStationClick({ ...estacionInicial, country:'PER', status:'online', sensor_type:'', operator:'DHN Peru' });
+  }, [estacionInicial, loadingStations, handleStationClick]);
 
   const onlineCount  = stations.filter(s=>s.status==='online').length;
   const offlineCount = stations.length - onlineCount;
@@ -1133,6 +1178,8 @@ function UsersTab() {
 /* ════════════════════════════════════════════
    MAIN APP
    ════════════════════════════════════════════ */
+const SIN_PUERTOS = [];
+
 export default function App() {
   const { session, userProfile, role, isAdmin, logout } = useAuth();
   const [data,       setData]         = useState(null);
@@ -1166,6 +1213,16 @@ export default function App() {
     focusTimer.current = setTimeout(() => setFocusedEqId(null), 5000);
   }, [playAlert5s]);
 
+  // ── Estado del mar: abrir el mareógrafo de un puerto o la pestaña OLEAJE ──
+  const [estacionMar, setEstacionMar] = useState(null);
+  const puertosRef  = useRef([]);
+  const abrirPuerto = useCallback(code => {
+    const p = puertosRef.current.find(x => x.code === code);
+    if (p) setEstacionMar({ code:p.code, name:p.nombre, lat:p.lat, lon:p.lon });
+    setTab('mareografo');
+  }, []);
+  const abrirAvisoMar = useCallback(d => { if (d?.tipo === 'puerto') abrirPuerto(d.code); else setTab('oleaje'); }, [abrirPuerto]);
+
   const clearFocus = useCallback(() => {
     setFocusedEqId(null);
     if (focusTimer.current) clearTimeout(focusTimer.current);
@@ -1178,6 +1235,7 @@ export default function App() {
     try {
       const r = await apiFetch('/dashboard');
       const d = await r.json();
+      puertosRef.current = d.mar?.puertos || [];
       setData(d); setError(null);
       if (d.kpis?.critical_count > 0 && d.kpis.critical_count > prevC.current) playAlarm();
       prevC.current = d.kpis?.critical_count || 0;
@@ -1230,6 +1288,7 @@ export default function App() {
 
       {/* ── AVISO IGP: visible en todas las pestañas ── */}
       <AvisoIGP tweets={data?.igp_tweets || []} />
+      <AvisoMar mar={data?.mar} onAbrir={abrirAvisoMar} />
 
       {/* ── HEADER ── */}
       <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
@@ -1306,7 +1365,7 @@ export default function App() {
           {tab==='mapa' && (
             <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
               <div style={{ flex:1, overflow:'hidden', minHeight:0 }}>
-                <PacificMapLeaflet earthquakes={eq.filter(e => (Date.now() - new Date(e.event_time).getTime()) / 86400000 <= 7)} buoys={bu} focusedEqId={focusedEqId} onClearFocus={clearFocus} />
+                <PacificMapLeaflet earthquakes={eq.filter(e => (Date.now() - new Date(e.event_time).getTime()) / 86400000 <= 7)} buoys={bu} puertos={data?.mar?.puertos || SIN_PUERTOS} onPuerto={abrirPuerto} focusedEqId={focusedEqId} onClearFocus={clearFocus} />
               </div>
               <MapLegend />
             </div>
@@ -1315,8 +1374,8 @@ export default function App() {
           {tab==='analytics'  && <AnalyticsDashboard earthquakes={eq} buoys={bu} sources={sr} data={data} />}
           {tab==='alertas'    && <ModuloAlertasDHN earthquakes={eq} alerts={al} kpis={k} />}
           {tab==='tsunami'    && <div style={{ padding:16, height:'100%', overflow:'auto' }}><TsunamiTracker backendUrl="https://cnat-backend-1.onrender.com" /></div>}
-          {tab==='mareografo' && <TideGaugeMap />}
-          {tab==='oleaje'     && <ModuloOleaje />}
+          {tab==='mareografo' && <TideGaugeMap estacionInicial={estacionMar} />}
+          {tab==='oleaje'     && <ModuloOleaje mar={data?.mar} />}
 
           {tab==='boyas' && (
             <div>
