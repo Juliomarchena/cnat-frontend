@@ -5,6 +5,13 @@
 
 ---
 
+## [v3.5.1] — 22/12/2026 · Botoncito Centrar
+
+### Cambiado
+- El botón que centra el mapa en el Perú pasa a ser pequeño, dice «Centrar», no lleva bandera y va abajo a la izquierda del mapa (MAPA y OLEAJE).
+
+---
+
 ## [v3.5.0] — 22/12/2026 · Sirena de sismos fuertes
 
 ### Agregado

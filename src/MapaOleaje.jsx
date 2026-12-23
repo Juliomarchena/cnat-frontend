@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
 /**
- * MapaOleaje.jsx — v1.0
+ * MapaOleaje.jsx — v1.1
  * Mapa del Perú para OLEAJE (Leaflet, mismo fondo que MAPA y MAREOGRAFO): la costa pintada con la intensidad
  * que anuncia la DHN en el momento elegido y los puertos con la ola que prevé la NOAA. MICROHELP © 2026
  */
@@ -59,12 +59,14 @@ export default function MapaOleaje({ estado, niveles, puertos = [], olas = {}, a
   </>);
 }
 
-/** Botón «PERÚ» bajo el zoom: centra el mapa en el Perú. Lo usan MAPA y OLEAJE. */
+/** Botoncito «Centrar» abajo a la izquierda: centra el mapa en el Perú. Lo usan MAPA y OLEAJE. */
 export function botonPeru(L, m) {
-  const C = L.Control.extend({ options:{ position:'topleft' }, onAdd() {
+  const C = L.Control.extend({ options:{ position:'bottomleft' }, onAdd() {
     const b = L.DomUtil.create('button', 'cnat-boton-peru');
-    b.type = 'button'; b.textContent = 'PERÚ'; b.title = 'Centrar el mapa en el Perú';
-    b.style.cssText = "background:linear-gradient(90deg,#d91023 0 25%,#fff 25% 75%,#d91023 75%);color:#0a1628;border:1px solid #fff;border-radius:4px;padding:8px 20px;font:700 13px 'JetBrains Mono',monospace;cursor:pointer";
+    b.type = 'button'; b.textContent = 'Centrar'; b.title = 'Centrar el mapa en el Perú';
+    b.setAttribute('aria-label', b.title);
+    // Discreto: colores de los botones de zoom, sin bandera.
+    b.style.cssText = "padding:5px 10px;background:#0d1a2e;color:#fbbf24;border:1px solid #1e3a5f;border-radius:4px;font:600 11px 'JetBrains Mono',monospace;cursor:pointer";
     L.DomEvent.disableClickPropagation(b); L.DomEvent.on(b, 'click', () => m.flyToBounds(PERU, { duration:0.8 }));
     return b; } });
   new C().addTo(m);
