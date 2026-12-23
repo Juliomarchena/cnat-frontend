@@ -25,6 +25,8 @@ const corto = f => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-PE', { time
 const CUANDO = ['Más reciente', 'Hace 1 mes', 'Hace 2 meses', 'Hace 3 meses'];
 const ENFEN = 'https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen';
 
+// Fondo oscuro propio: el número se lee igual sobre una franja clara que sobre una roja
+const numero = (modo, v, nombre = '') => `<div style="text-align:center"><span data-numero style="font:700 13px ${MONO};color:#fff;background:#020617c4;padding:1px 5px;border-radius:3px;white-space:nowrap">${nombre && `${nombre} `}${textoValor(modo, v, true).replace(/^(.3) o más$/, '≥ $1')}</span></div>`;
 const boton = on => ({ padding:'8px 14px', background:on ? '#1e3a5f' : '#0d1a2e', color:on ? '#fbbf24' : '#e2e8f0', border:`1px solid ${on ? '#fbbf24' : '#1e3a5f'}`, borderRadius:6, font:`700 13px ${MONO}`, cursor:'pointer', whiteSpace:'nowrap' });
 
 export default function ModuloTemperatura() {
@@ -125,10 +127,21 @@ export default function ModuloTemperatura() {
       if (!vivo || !numeros.current) return;
       numeros.current.clearLayers();
       PUNTOS.forEach(([a, o], i) => v[i] !== null && L.marker([a, enMapa(o)], { pane:'rotulos', interactive:false, icon:L.divIcon({ className:'', iconSize:[70, 18], iconAnchor:[35, 9],
-        html:`<div data-numero style="text-align:center;font:700 14px ${MONO};color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 4px #000">${textoValor(modo, v[i], true).replace(/^(.3) o más$/, '≥ $1')}</div>` }) }).addTo(numeros.current));
+        html:numero(modo, v[i]) }) }).addTo(numeros.current));
     });
     return () => { vivo = false; };
   }, [modo, fecha]);
+
+  // De cerca, el mismo número en cada puerto
+  useEffect(() => {
+    const m = map.current; if (!m) return;
+    const L = require('leaflet'), g = L.layerGroup();
+    PUERTOS.forEach(([n, a, o]) => { const x = puertos[n], v = x && (modo === 'temp' ? x.t : x.a);
+      if (typeof v === 'number') L.marker([a, o], { pane:'rotulos', interactive:false, icon:L.divIcon({ className:'', iconSize:[150, 18], iconAnchor:[156, 9], html:numero(modo, v, n).replace('center', 'right') }) }).addTo(g); });
+    const ver = () => (m.getZoom() >= 4.5 ? g.addTo(m) : g.remove());
+    ver(); m.on('zoomend', ver);
+    return () => { m.off('zoomend', ver); g.remove(); };
+  }, [modo, puertos]);
 
   // ── Zonas y puertos: siempre las dos lecturas ──
   useEffect(() => {
@@ -153,12 +166,12 @@ export default function ModuloTemperatura() {
   const celda = r => r === undefined ? '…' : !r || !r.t ? 'sin dato' : null;
   const dif = a => a === null ? '' : typeof a === 'number' ? textoValor('anom', a, true) : textoValor('anom', Math.max(-2.99, Math.min(2.99, a.v)), true) + (a.corte ? ' o más' : '');
   const tono = a => { const v = a === null ? 0 : typeof a === 'number' ? a : a.v; return v >= 0.5 ? '#fca5a5' : v <= -0.5 ? '#93c5fd' : '#e2e8f0'; };
-  const titulo = { fontSize:13, fontWeight:700, color:'#fbbf24', letterSpacing:1, margin:'0 0 6px' };
+  const titulo = { fontSize:13, fontWeight:700, color:'#fbbf24', letterSpacing:1, margin:'0 0 4px' };
   const cambiando = fecha && !error && (!vista || vista.fecha !== fecha || vista.modo !== modo);
 
   return (
-    <div data-modulo="temperatura" style={{ padding:'14px 20px', height:'100%', boxSizing:'border-box', overflow:'auto', display:'flex', flexDirection:'column', gap:10 }}>
-      <style>{`[data-mapa=temperatura] .leaflet-bar a{background:#0d1a2e;color:#fbbf24;border-color:#1e3a5f}.cnat-temp-pop .leaflet-popup-content-wrapper,.cnat-temp-pop .leaflet-popup-tip{background:#0d1a2e;color:#e2e8f0;border:1px solid #1e3a5f}.cnat-temp-pop .leaflet-popup-content{font:14px/1.5 ${MONO};margin:10px 14px}`}</style>
+    <div data-modulo="temperatura" style={{ padding:'10px 20px 12px', height:'100%', boxSizing:'border-box', overflow:'auto', display:'flex', flexDirection:'column', gap:10 }}>
+      <style>{`.cnat-temp-cuerpo{display:flex;gap:14px;flex:1 1 auto;min-height:440px}@media(max-width:900px){.cnat-temp-cuerpo{flex-direction:column}.cnat-temp-cuerpo>*{flex:none!important;width:100%}}[data-mapa=temperatura] canvas.leaflet-tile{width:256.6px!important;height:256.6px!important}[data-mapa=temperatura] .leaflet-bar a{background:#0d1a2e;color:#fbbf24;border-color:#1e3a5f}.cnat-temp-pop .leaflet-popup-content-wrapper,.cnat-temp-pop .leaflet-popup-tip{background:#0d1a2e;color:#e2e8f0;border:1px solid #1e3a5f}.cnat-temp-pop .leaflet-popup-content{font:14px/1.5 ${MONO};margin:10px 14px}`}</style>
       <div style={{ display:'flex', flexWrap:'wrap', gap:'8px 18px', alignItems:'center' }}>
         <div style={{ marginRight:'auto' }}>
           <div style={{ fontFamily:"'Orbitron'", fontSize:18, fontWeight:700, color:'#38bdf8', letterSpacing:2 }}>TEMPERATURA DEL MAR</div>
@@ -177,12 +190,12 @@ export default function ModuloTemperatura() {
         <span style={{ flex:1 }}>{error} El mapa no muestra datos hasta que responda.</span>
         <button onClick={() => { if (!lista.length) cargarFechas(); else { const f = fecha; setError(''); setFecha(null); setTimeout(() => setFecha(f), 50); } }} style={boton(false)}>Reintentar</button></div>}
 
-      <div style={{ display:'flex', flexWrap:'wrap', gap:14, flex:'1 1 auto', minHeight:0 }}>
-        <div ref={ref} data-mapa="temperatura" style={{ flex:'1 1 620px', minWidth:0, minHeight:440, background:'#0a1628', borderRadius:8, position:'relative', zIndex:0 }}/>
-        <div style={{ flex:'0 1 292px', fontSize:13, color:'#e2e8f0', display:'flex', flexDirection:'column', gap:14 }}>
+      <div className="cnat-temp-cuerpo">
+        <div ref={ref} data-mapa="temperatura" style={{ flex:'1 1 0', minWidth:0, minHeight:440, background:'#0a1628', borderRadius:8, position:'relative', zIndex:0 }}/>
+        <div style={{ flex:'0 0 292px', boxSizing:'border-box', overflowY:'auto', fontSize:13, color:'#e2e8f0', display:'flex', flexDirection:'column', gap:11 }}>
           <div data-leyenda={modo}>
             <p style={titulo}>{modo === 'anom' ? '°C FRENTE A LO NORMAL' : 'TEMPERATURA EN °C'}</p>
-            {[...FRANJAS[modo]].reverse().map(([d, c, t]) => <div key={d} style={{ display:'flex', alignItems:'center', gap:9, lineHeight:1.55 }}><span style={{ width:26, height:15, background:c, border:'1px solid #475569', flexShrink:0 }}/>{t}</div>)}
+            {[...FRANJAS[modo]].reverse().map(([d, c, t]) => <div key={d} style={{ display:'flex', alignItems:'center', gap:9, lineHeight:1.4 }}><span style={{ width:26, height:15, background:c, border:'1px solid #475569', flexShrink:0 }}/>{t}</div>)}
           </div>
           <div>
             <p style={titulo}>ZONAS QUE VIGILA EL NIÑO</p>

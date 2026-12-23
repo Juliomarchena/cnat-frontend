@@ -16,7 +16,7 @@ export const CAPA = {
 /** Franjas: [desde, color, texto]. La última va sin tope. */
 export const FRANJAS = {
   anom: [[-99,'#08306b','3 o más bajo lo normal'],[-2.999,'#2171b5','de 2 a 3 menos'],[-2,'#6baed6','de 1 a 2 menos'],[-1,'#bcd7ea','de 0.5 a 1 menos'],
-    [-0.5,'#e5e7eb','casi normal'],[0.5,'#fdd49e','de 0.5 a 1 más'],[1,'#fc8d59','de 1 a 2 más'],[2,'#d7301f','de 2 a 3 más'],[2.999,'#7f0000','3 o más sobre lo normal']],
+    [-0.5,'#dde2e8','casi normal'],[0.5,'#fdd49e','de 0.5 a 1 más'],[1,'#fc8d59','de 1 a 2 más'],[2,'#d7301f','de 2 a 3 más'],[2.999,'#7f0000','3 o más sobre lo normal']],
   temp: [[-99,'#1e2a78','menos de 5'],[5,'#2c5fb3','5 a 10'],[10,'#3f93cf','10 a 15'],[15,'#74bfdc','15 a 18'],[18,'#aadbe6','18 a 21'],[21,'#dcefe0','21 a 24'],
     [24,'#fde7a3','24 a 26'],[26,'#fdb863','26 a 28'],[28,'#ea6a3c','28 a 30'],[30,'#a50f15','más de 30']],
 };
