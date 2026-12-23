@@ -103,6 +103,7 @@ export default function ModuloTemperatura() {
   // ── Capa por franjas: la nueva se pinta encima y recién entonces sale la anterior ──
   useEffect(() => {
     const m = map.current; if (!m || !fecha) return;
+    m.closePopup();                                  // el globo es de la fecha anterior
     const L = require('leaflet'), yo = ++turno.current; let bien = 0, mal = 0;
     const G = L.GridLayer.extend({ createTile(c, listo) {
       const t = document.createElement('canvas');
@@ -192,7 +193,7 @@ export default function ModuloTemperatura() {
 
       <div className="cnat-temp-cuerpo">
         <div ref={ref} data-mapa="temperatura" style={{ flex:'1 1 0', minWidth:0, minHeight:440, background:'#0a1628', borderRadius:8, position:'relative', zIndex:0 }}/>
-        <div style={{ flex:'0 0 292px', boxSizing:'border-box', overflowY:'auto', fontSize:13, color:'#e2e8f0', display:'flex', flexDirection:'column', gap:11 }}>
+        <div style={{ flex:'0 0 292px', boxSizing:'border-box', overflowY:'auto', scrollbarWidth:'thin', paddingRight:6, fontSize:13, color:'#e2e8f0', display:'flex', flexDirection:'column', gap:11 }}>
           <div data-leyenda={modo}>
             <p style={titulo}>{modo === 'anom' ? '°C FRENTE A LO NORMAL' : 'TEMPERATURA EN °C'}</p>
             {[...FRANJAS[modo]].reverse().map(([d, c, t]) => <div key={d} style={{ display:'flex', alignItems:'center', gap:9, lineHeight:1.4 }}><span style={{ width:26, height:15, background:c, border:'1px solid #475569', flexShrink:0 }}/>{t}</div>)}
@@ -205,7 +206,7 @@ export default function ModuloTemperatura() {
           </div>
           <div>
             <p style={titulo}>MAR FRENTE A LOS PUERTOS</p>
-            <table style={{ width:'100%', borderCollapse:'collapse', fontSize:14 }}><tbody>
+            <table style={{ width:'100%', borderCollapse:'collapse', fontSize:13 }}><tbody>
               {PUERTOS.map(([n]) => { const r = puertos[n], x = celda(r); return (
                 <tr key={n} data-puerto={n}><td style={{ padding:'1px 0' }}>{n}</td>{x ? <td colSpan={2} style={{ textAlign:'right', color:'#94a3b8' }}>{x}</td> : <>
                   <td style={{ textAlign:'right', fontWeight:700 }}>{textoValor('temp', r.t)} °C</td><td style={{ textAlign:'right', color:tono(r.a), fontWeight:700, whiteSpace:'nowrap' }}>{dif(r.a)}</td></>}</tr>); })}

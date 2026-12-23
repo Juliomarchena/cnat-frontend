@@ -5,9 +5,7 @@
 
 ---
 
-## [v3.9.0 provisional] — 23/12/2026 · Temperatura del mar
-
-El número se fija al publicar: otras ramas usan 3.8.0.
+## [v3.8.0] — 23/12/2026 · Temperatura del mar
 
 ### Agregado
 - Pestaña TEMPERATURA (`ModuloTemperatura.jsx`, `temperaturaMar.js` v1.0): mapamundi centrado en el Pacífico con la temperatura del mar por franjas, frente a lo normal o en °C. Zonas Niño 1+2 y Niño 3.4, seis puertos, valor al tocar el mar y comparación con hace 1, 2 y 3 meses.
