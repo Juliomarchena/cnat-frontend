@@ -16,6 +16,7 @@ Requiere el backend v2.6.0.
 ### Modificado
 - El número rojo de ALERTAS cuenta solo avisos de tsunami vigentes; los boletines informativos se ven en la pestaña, en gris.
 - FUENTES: cada fuente figura EN LÍNEA según su propio ritmo de lectura, y las retiradas ya no se muestran. Nuevo estado: SIN DATOS RECIENTES.
+- `criterioSirena.js` v1.1: un sismo informado solo por Indonesia no hace sonar la sirena, porque sus magnitudes preliminares suelen ser altas; se espera a USGS.
 
 ---
 

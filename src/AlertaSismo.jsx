@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Bandera from './Bandera';
 import { activaSirena, esPeru, mismoSismo } from './criterioSirena';
 import { sonarSirena, callarSirena, activarSonido, sonidoListo, alCambiarSonido } from './sirena';
+import { FUENTE } from './FeedSismico';
 
 /**
  * AlertaSismo.jsx — v1.0
@@ -37,7 +38,7 @@ export default function AlertaSismo({ sismos, onFoco }) {
       <div style={{ fontSize:52, fontWeight:700, fontFamily:"'Orbitron'", color:'#ef4444', lineHeight:1.2 }}>M{e.magnitude}</div>
       <div style={{ fontSize:17, display:'flex', gap:8, justifyContent:'center', alignItems:'center' }}><Bandera lugar={e.place} fuente={e.source_id} alto={16}/>{e.place}</div>
       <div style={{ fontSize:14, color:'#e2e8f0', marginTop:6 }}>
-        {new Date(e.event_time).toLocaleString('es-PE', { timeZone:'America/Lima', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · Profundidad {e.depth_km} km · {String(e.source_id).toUpperCase()}</div>
+        {new Date(e.event_time).toLocaleString('es-PE', { timeZone:'America/Lima', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' })} · Profundidad {e.depth_km} km · {FUENTE[e.source_id] || String(e.source_id).toUpperCase()}</div>
       <div style={{ fontSize:13, color:'#fcd34d', marginTop:8 }}>La sirena avisa del sismo; no confirma un tsunami. Revisa ALERTAS y el boletín oficial.</div>
       {mudo && <div style={{ fontSize:13, color:'#fca5a5', marginTop:8 }}>El navegador bloqueó el sonido. Pulsa «Hacer sonar».</div>}
       <div style={{ display:'flex', gap:10, justifyContent:'center', marginTop:14, flexWrap:'wrap' }}>

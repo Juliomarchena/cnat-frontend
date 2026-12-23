@@ -22,7 +22,7 @@ export const sismosIGP = tweets => tweets.filter(t => t.magnitude).map(t => ({
 }));
 
 /** Nombre corto de la fuente para la etiqueta */
-const FUENTE = { jma_sismo:'JMA JAPÓN', bmkg:'BMKG INDONESIA', ga:'GEOSCIENCE AUSTRALIA' };
+export const FUENTE = { jma_sismo:'JMA JAPÓN', bmkg:'BMKG INDONESIA', ga:'GEOSCIENCE AUSTRALIA' };
 const SEV = { critical:'#ef4444', warning:'#f59e0b', moderate:'#fb923c' };
 
 export default function FeedSismico({ sismos, focusedEqId, onFocus, grande = false }) {
