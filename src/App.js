@@ -12,6 +12,8 @@ import ModuloARIA            from './ModuloARIA';
 import AutoReport            from './AutoReport';
 import PanelIGP              from './PanelIGP';
 import AvisoIGP              from './AvisoIGP';
+import { botonPeru } from './MapaOleaje';
+import { NombreOceanWatch, LogoMicrohelp } from './Marca';
 import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos de oleaje
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
 import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
@@ -350,6 +352,7 @@ function PacificMapLeaflet({ earthquakes=[], buoys=[], puertos=[], focusedEqId=n
     const map = L.map(mapRef.current, { center:[-15,-60], zoom:3, minZoom:2, maxZoom:10, zoomControl:true, attributionControl:false });
     L.tileLayer(`https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png?key=${process.env.REACT_APP_CARTO_KEY}`, { subdomains:'abcd', maxZoom:19 }).addTo(map);
     L.control.attribution({ position:'bottomright', prefix:false }).addAttribution('OceanWatch - MICROHELP | &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>').addTo(map);
+    botonPeru(L, map);
     mapInstanceRef.current = map;
     return () => { if (mapInstanceRef.current) { mapInstanceRef.current.remove(); mapInstanceRef.current=null; } };
   }, []);
@@ -1071,8 +1074,8 @@ function LoginScreen({ onLogin }) {
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}`}</style>
       <div style={{ width:420, background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:12, overflow:'hidden', boxShadow:'0 0 60px rgba(59,130,246,0.1)' }}>
         <div style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'24px 32px', textAlign:'center' }}>
-          <img src="/oceanwatch-logo.png" alt="OceanWatch" style={{ height:72, display:'block', margin:'0 auto 12px', filter:'drop-shadow(0 0 14px rgba(59,130,246,0.5))' }} />
-          <div style={{ fontFamily:"'Orbitron', monospace", fontSize:22, fontWeight:700, color:'#f59e0b', letterSpacing:4 }}>OCEANWATCH</div>
+          <LogoMicrohelp height={62} style={{ margin:'0 auto 14px' }} />
+          <div><NombreOceanWatch size={34} /></div>
           <div style={{ fontSize:10, color:'#fbbf24', letterSpacing:2, marginTop:4 }}>ALERTA TEMPRANA DE TSUNAMIS</div>
           <div style={{ fontSize:9, color:'#475569', marginTop:6, letterSpacing:1 }}>DIRECCIÓN DE HIDROGRAFÍA Y NAVEGACIÓN — MGP</div>
         </div>
@@ -1293,9 +1296,9 @@ export default function App() {
       {/* ── HEADER ── */}
       <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'12px 20px', display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-          <img src="/oceanwatch-logo.png" alt="OceanWatch" style={{ height:54, display:'block', filter:'drop-shadow(0 0 10px rgba(59,130,246,0.4))' }} />
+          <LogoMicrohelp height={50} />
           <div>
-            <h1 style={{ fontFamily:"'Orbitron'", fontSize:20, fontWeight:700, letterSpacing:3, color:'#f59e0b', margin:0 }}>OCEANWATCH</h1>
+            <h1 style={{ margin:0, lineHeight:1 }}><NombreOceanWatch size={27} /></h1>
             <p style={{ fontSize:10, color:'#fbbf24', letterSpacing:1.5, margin:0 }}>ALERTA TEMPRANA DE TSUNAMIS</p>
           </div>
           <div style={{ padding:'6px 14px', borderRadius:4, background:isA?'#7f1d1d':'#0f2a1a', border:`2px solid ${isA?'#ef4444':'#22c55e'}`, display:'flex', alignItems:'center', gap:6 }}>

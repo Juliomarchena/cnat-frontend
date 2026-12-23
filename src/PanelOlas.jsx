@@ -28,7 +28,7 @@ export default function PanelOlas({ mar }) {
               <span style={{ color:'#fbbf24', fontSize:14 }}>Válido del {f(a.valido_desde)} al {f(a.valido_hasta)}</span>
               <a href="https://www.dhn.mil.pe/portal/avisos-especiales" target="_blank" rel="noreferrer" style={{ marginLeft:'auto', color:'#38bdf8', fontSize:13 }}>Ver aviso oficial ↗</a>
             </div>
-            <GraficoOleaje aviso={a} />
+            <GraficoOleaje aviso={a} mar={mar} />
             {(a.zonas || []).map(z => (
               <div key={z.zona} style={{ marginTop:10, fontSize:14, color:'#e2e8f0', lineHeight:1.6 }}>
                 <b style={{ color:'#fbbf24' }}>{z.zona}</b> <span style={{ color:'#94a3b8' }}>{z.tramo && `(${z.tramo})`}</span><br/>{z.detalle}

@@ -5,6 +5,19 @@
 
 ---
 
+## [v3.4.0] — 22/12/2026 · Mapa de oleaje, botón PERÚ y marca
+
+### Agregado
+- `MapaOleaje.jsx` (v1.0) — en OLEAJE: mapa del Perú con la costa pintada según la intensidad que anuncia la DHN y los puertos con la ola prevista (NOAA).
+- Botón «PERÚ» en MAPA y en OLEAJE: centra el mapa en el Perú.
+- `Marca.jsx` (v1.0) — «OceanWatch» en cursiva (Pacifico, licencia OFL) y dos colores, con el logotipo oficial de MICROHELP. Se usa en el encabezado y en el ingreso.
+
+### Modificado
+- `GraficoOleaje.jsx` (v1.1) — la silueta de la costa pasa a ser el mapa.
+- Ícono de la pestaña del navegador: `favicon.svg`. `oceanwatch-logo.png` queda en `public/` sin uso.
+
+---
+
 ## [v3.3.0] — 22/12/2026 · El aviso de oleaje de un vistazo
 
 ### Agregado
