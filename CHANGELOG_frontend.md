@@ -5,6 +5,13 @@
 
 ---
 
+## [v3.9.0 sin publicar] — Estimación propia de oleaje a 5 días
+
+### Agregado
+- `EstimacionOleaje.jsx` v1.0: franja debajo del aviso de la Marina, por zona y tramo de 6 horas. Necesita el backend v2.7.0; si no hay dato reciente, no se muestra.
+
+---
+
 ## [función vigia v5] — 23/12/2026 · VIGÍA incluye los sismos del IGP
 
 ### Corregido

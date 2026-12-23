@@ -1,8 +1,9 @@
 import React from 'react';
 import GraficoOleaje from './GraficoOleaje';
+import EstimacionOleaje from './EstimacionOleaje';
 
 /**
- * PanelOlas.jsx — v1.1
+ * PanelOlas.jsx — v1.2
  * Aviso vigente de la Marina (DHN) y olas previstas mar afuera de cada puerto (NOAA)
  * Se muestra arriba en la pestaña «🌊 OLEAJE». MICROHELP © 2026
  */
@@ -38,6 +39,8 @@ export default function PanelOlas({ mar, resumen = null }) {
         ))}
 
       {(mar.avisos_dhn || []).length === 0 && resumen && <div style={{ marginBottom:14 }}>{resumen}</div>}
+
+      <EstimacionOleaje e={mar.estimacion} />
 
       {puertos.length > 0 && (
         <div style={{ background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, overflow:'hidden' }}>
