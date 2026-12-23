@@ -1,5 +1,6 @@
 import React from 'react';
 import { NIVELES } from './GraficoOleaje';
+import { diasDelAviso, fasesDeZona } from './fasesOleaje';
 
 /**
  * EstimacionOleaje.jsx — v2.0
@@ -15,7 +16,7 @@ const dia = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', 
 const fechaCorta = s => dia(Date.parse(`${s}T00:00:00Z`), { day:'numeric', month:'long', year:'numeric' });
 const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
 
-export default function EstimacionOleaje({ e, ahora = Date.now() }) {
+export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() }) {
   if (!e?.zonas) return null;
   const inicio = Date.parse(`${e.desde}T00:00:00Z`), n = e.zonas.norte.length, dias = n / 4;
   const pos = (ahora - 5 * 3600000 - inicio) / TRAMO;                 // hora de Lima
@@ -26,6 +27,13 @@ export default function EstimacionOleaje({ e, ahora = Date.now() }) {
   let max = null;
   Object.entries(e.zonas).forEach(([z, f]) => f.forEach((c, j) => { if (c && j >= Math.floor(pos) && (!max || c[1] > max.c[1])) max = { z, j, c }; }));
   const momentos = Object.values(e.zonas).some(f => f.some((c, j) => c && j >= Math.floor(pos) && c[3] > c[2] && c[3] >= 2));
+  // Zonas donde la Marina avisa un nivel mayor que este pronóstico, de ahora en adelante: ahí manda su aviso, y se dice
+  const masFuerte = new Set();
+  avisos.forEach(a => { const ds = diasDelAviso(a); (a.zonas || []).forEach(z => {
+    const k = String(z.zona).split(/\s+/).pop().toLowerCase(), f = fasesDeZona(z, ds);
+    (f || []).forEach((c, i) => { const j = Math.round((ds[0] - inicio) / DIA) * 4 + i, p = e.zonas[k]?.[j]; if (j >= Math.floor(pos) && p && c.v >= 2 && c.v > p[2]) masFuerte.add(k); });
+  }); });
+  const zonasM = ['norte', 'centro', 'sur'].filter(z => masFuerte.has(z));
   const s = e.medidas?.semana;
   return (
     <section data-estimacion style={{ border:'1px solid #475569', borderRadius:8, background:'#0a1628', padding:'10px 16px 12px', marginBottom:14 }}>
@@ -33,8 +41,10 @@ export default function EstimacionOleaje({ e, ahora = Date.now() }) {
       <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:8 }}>
         <b style={{ color:'#e2e8f0', fontSize:14, fontFamily:"'Orbitron'" }}>PRONÓSTICO DE OCEANWATCH · 5 DÍAS</b>
         {max && <span data-frase style={{ fontSize:14, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}
-        <span style={{ marginLeft:'auto', fontSize:13, color:'#cbd5e1' }}>No reemplaza el aviso de la Marina</span>
+        {!zonasM.length && <span style={{ marginLeft:'auto', fontSize:13, color:'#cbd5e1' }}>No reemplaza el aviso de la Marina</span>}
       </div>
+      {zonasM.length > 0 && <div data-manda role="note" style={{ border:'1px solid #f59e0b', borderRadius:6, padding:'6px 12px', marginBottom:8, fontSize:14, color:'#fde68a' }}>
+        <b>Sigue el aviso de la Marina.</b> Para {zonasM.length === 3 ? 'todo el litoral' : `el ${zonasM.join(' y el ')}`} avisa oleaje más fuerte que este pronóstico, que estima la ola mar afuera y no su efecto en la playa.</div>}
       <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
         <div/>
         <div style={{ display:'grid', gridTemplateColumns:`repeat(${dias},1fr)` }}>
@@ -48,16 +58,16 @@ export default function EstimacionOleaje({ e, ahora = Date.now() }) {
               {e.zonas[z].map((c, j) => <div key={j} title={c ? `${cuando(j)}: ${c[0].toFixed(1)} m, ${pct(c[1])}. ${NIVELES[c[2]].n}${c[3] > c[2] && c[3] >= 2 ? `; podría llegar a ${NIVELES[c[3]].n.toLowerCase()} por momentos` : ''}` : 'Sin dato'}
                 style={{ gridColumn:j + 1, gridRow:1, background:tono(c) }}/>)}
               {/* La ola más alta de cada día, con fondo propio para que se lea sobre cualquier color */}
-              {Array.from({ length:dias }, (_, d) => { const f = e.zonas[z].slice(d * 4, d * 4 + 4).filter(Boolean); if (!f.length) return null; const c = f.reduce((a, b) => (b[0] > a[0] ? b : a)); return (
-                <div key={`d${d}`} style={{ gridColumn:`${d * 4 + 1} / span 4`, gridRow:1, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:d ? '2px solid #0a1628' : 'none', pointerEvents:'none' }}>
-                  <span style={{ background:'#020617d9', color:'#fff', borderRadius:4, padding:'2px 7px', fontSize:13, fontWeight:700, whiteSpace:'nowrap' }}>{c[0].toFixed(1)} m<span className="ow-est-x" style={{ fontWeight:400 }}> · {NIVELES[c[2]].corto.toLowerCase() || 'normal'}</span></span></div>); })}
+              {Array.from({ length:dias }, (_, d) => { const f = e.zonas[z].slice(d * 4, d * 4 + 4).filter(Boolean); if (!f.length) return null; const c = f.reduce((a, b) => (b[1] > a[1] ? b : a)); return (
+                <div key={`d${d}`} style={{ gridColumn:`${d * 4 + 1} / span 4`, gridRow:1, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:d ? '2px solid #0a1628' : 'none', pointerEvents:'none', zIndex:1 }}>
+                  <span style={{ background:'#020617d9', color:'#fff', borderRadius:4, padding:'2px 7px', fontSize:13, fontWeight:700, whiteSpace:'nowrap' }}>{c[0].toFixed(1)}<span className="ow-est-x"> m</span><span className="ow-est-x" style={{ fontWeight:400 }}> · {NIVELES[c[2]].corto.toLowerCase() || 'normal'}</span></span></div>); })}
               <div style={{ position:'absolute', top:0, bottom:0, left:`${pos / n * 100}%`, width:3, background:'#38bdf8', boxShadow:'0 0 0 1px #04121f', pointerEvents:'none' }}/>
             </div>
           </React.Fragment>
         ))}
       </div>
       <div style={{ fontSize:12, color:'#cbd5e1', marginTop:8, lineHeight:1.5 }}>
-        Altura de ola mar afuera, la mayor de cada día; en la playa puede ser distinta. Colores: los mismos del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{' '}
+        Altura de ola mar afuera, en metros, en el momento más fuerte de cada día; en la playa puede ser distinta. Colores: los mismos del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{' '}
         <span style={{ color:'#94a3b8' }}>Pronóstico de la NOAA corregido con {Number(e.pares).toLocaleString('es-PE')} mediciones de satélite (Copernicus), hasta el {fechaCorta(e.hasta)}.
           {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>

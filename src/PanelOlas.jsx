@@ -40,7 +40,7 @@ export default function PanelOlas({ mar, resumen = null }) {
 
       {(mar.avisos_dhn || []).length === 0 && resumen && <div style={{ marginBottom:14 }}>{resumen}</div>}
 
-      <EstimacionOleaje e={mar.estimacion} />
+      <EstimacionOleaje e={mar.estimacion} avisos={mar.avisos_dhn || []} />
 
       {puertos.length > 0 && (
         <div style={{ background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, overflow:'hidden' }}>
