@@ -52,7 +52,7 @@ export default function ResumenOleaje({ mar, estaciones, nombre }) {
   const [n, setN] = useState(0);
   useEffect(() => {
     setN(0); let i = 0;
-    const id = setInterval(() => { i++; setN(i); if (i >= letras.length) clearInterval(id); }, 16);
+    const id = setInterval(() => { i++; setN(i); if (i >= letras.length) clearInterval(id); }, 45);          // ritmo de máquina de escribir: se puede leer mientras escribe
     return () => clearInterval(id);
   }, [letras]);
 
