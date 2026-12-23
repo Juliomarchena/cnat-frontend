@@ -25,12 +25,13 @@ export const CAPA = {
   anom: { id:'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies', tabla:'GHRSST_Sea_Surface_Temperature_Anomalies' },
   temp: { id:'GHRSST_L4_MUR_Sea_Surface_Temperature', tabla:'GHRSST_Sea_Surface_Temperature' },
 };
-/** Franjas: [desde, color, texto]. La última va sin tope. */
+/** Franjas: [desde, color]. La última va sin tope. Escala como la de los mapas de noticias: celeste, blanco, amarillo, naranja, rojo. */
 export const FRANJAS = {
-  anom: [[-99,'#08306b','3 o más bajo lo normal'],[-2.999,'#2171b5','de 2 a 3 menos'],[-2,'#4aa8e0','de 1 a 2 menos'],[-1,'#a5e3f7','de 0.5 a 1 menos'],
-    [-0.5,'#eef1f4','casi normal'],[0.5,'#ffe94d','de 0.5 a 1 más'],[1,'#ff9f1c','de 1 a 2 más'],[2,'#e02b1d','de 2 a 3 más'],[2.999,'#7f0000','3 o más sobre lo normal']],
-  temp: [[-99,'#1e2a78','menos de 5'],[5,'#2c5fb3','5 a 10'],[10,'#3f93cf','10 a 15'],[15,'#6fd3f2','15 a 18'],[18,'#8fdcae','18 a 21'],[21,'#d3ec7a','21 a 24'],
-    [24,'#ffe94d','24 a 26'],[26,'#ffab2e','26 a 28'],[28,'#ee5a24','28 a 30'],[30,'#a50f15','más de 30']],
+  anom: [[-99,'#0b2f8a'],[-2.999,'#1450c0'],[-2.5,'#1f74dd'],[-2,'#3a9bee'],[-1.5,'#62bdf6'],[-1,'#93dbfb'],[-0.5,'#cdf1fd'],
+    [-0.25,'#ffffff'],
+    [0.25,'#fff7b8'],[0.5,'#ffec3d'],[1,'#ffcb1f'],[1.5,'#ff9d14'],[2,'#fb6a17'],[2.5,'#ec2f1a'],[2.999,'#b80d14']],
+  temp: [[-99,'#1e2a78'],[5,'#2c5fb3'],[10,'#3f93cf'],[15,'#6fd3f2'],[18,'#8fdcae'],[21,'#d3ec7a'],
+    [24,'#ffe94d'],[26,'#ffab2e'],[28,'#ee5a24'],[30,'#a50f15']],
 };
 const RGB = {};
 Object.keys(FRANJAS).forEach(k => { RGB[k] = FRANJAS[k].map(f => [1,3,5].map(i => parseInt(f[1].slice(i, i + 2), 16))); });

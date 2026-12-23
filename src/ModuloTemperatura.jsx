@@ -23,6 +23,10 @@ const PUNTOS = [[0,-175],[0,-155],[0,-135],[0,-115],[0,-98],[0,160],[8,140],[-12
 const largo = f => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-PE', { timeZone:'UTC', day:'numeric', month:'long', year:'numeric' });
 const corto = f => new Date(`${f}T12:00:00Z`).toLocaleDateString('es-PE', { timeZone:'UTC', day:'numeric', month:'short' }).replace('.', '');
 const CUANDO = ['Más reciente', 'Hace 1 mes', 'Hace 2 meses', 'Hace 3 meses'];
+const textoCorto = v => `${v > 0 ? '+' : '−'}${Math.abs(v)}`;
+// Números bajo la barra de color: cada uno va en el borde de su franja; el cero, al centro de la franja blanca
+const borde = (k, v) => FRANJAS[k].findIndex(f => Math.abs(f[0] - v) < 0.01) * 100 / FRANJAS[k].length;
+const MARCAS = { anom:[-3, -2, -1, 0, 1, 2, 3].map(v => [v ? textoCorto(v) : '0', v ? borde('anom', v) : 50]), temp:FRANJAS.temp.slice(1).map(f => [f[0], borde('temp', f[0])]) };
 const ENFEN = 'https://www.gob.pe/institucion/senamhi/colecciones/1308-comunicados-enfen';
 
 // Fondo oscuro propio: el número se lee igual sobre una franja clara que sobre una roja
@@ -196,7 +200,9 @@ export default function ModuloTemperatura() {
         <div style={{ flex:'0 0 292px', boxSizing:'border-box', overflowY:'auto', scrollbarWidth:'thin', paddingRight:6, fontSize:13, color:'#e2e8f0', display:'flex', flexDirection:'column', gap:11 }}>
           <div data-leyenda={modo}>
             <p style={titulo}>{modo === 'anom' ? '°C FRENTE A LO NORMAL' : 'TEMPERATURA EN °C'}</p>
-            {[...FRANJAS[modo]].reverse().map(([d, c, t]) => <div key={d} style={{ display:'flex', alignItems:'center', gap:9, lineHeight:1.4 }}><span style={{ width:26, height:15, background:c, border:'1px solid #475569', flexShrink:0 }}/>{t}</div>)}
+            <div style={{ display:'flex', height:22, border:'1px solid #475569' }}>{FRANJAS[modo].map(([d, c]) => <span key={d} style={{ flex:1, background:c }}/>)}</div>
+            <div style={{ position:'relative', height:20, fontWeight:700 }}>{MARCAS[modo].map(([t, x]) => <span key={t} style={{ position:'absolute', left:`${x}%`, transform:'translateX(-50%)' }}>{t}</span>)}</div>
+            <div style={{ display:'flex', justifyContent:'space-between', color:'#cbd5e1' }}><span>más frío</span>{modo === 'anom' && <span>normal</span>}<span>más caliente</span></div>
           </div>
           <div>
             <p style={titulo}>ZONAS QUE VIGILA EL NIÑO</p>

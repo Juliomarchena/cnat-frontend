@@ -5,6 +5,13 @@
 
 ---
 
+## [v3.8.1] — 23/12/2026 · Colores del mapa de temperatura
+
+### Modificado
+- Escala como la de los mapas de noticias (celeste, blanco, amarillo, naranja, rojo) con franjas de medio grado, y leyenda en barra de color.
+
+---
+
 ## [v3.8.0] — 23/12/2026 · Temperatura del mar
 
 ### Agregado
