@@ -1315,7 +1315,7 @@ export default function App() {
             </div>
             <div style={{ textAlign:'right' }}>
               <div style={{ fontFamily:"'Orbitron'", fontSize:20, whiteSpace:'nowrap', fontWeight:700, color:'#f59e0b' }}>{now.toLocaleTimeString('es-PE')}</div>
-              <div style={{ fontSize:11, color:'#fbbf24' }}>{now.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+              <div style={{ fontSize:11, color:'#fbbf24', whiteSpace:'nowrap' }}>{now.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}</div>
             </div>
           </div>
         </div>
