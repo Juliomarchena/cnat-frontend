@@ -83,6 +83,18 @@ const CTooltip = ({ active, payload, label }) => {
   );
 };
 
+/* Indicadores pequeños del encabezado */
+const Indicadores = ({ items }) => (
+  <div data-kpis style={{ display:'flex', gap:6 }}>
+    {items.map(x => (
+      <div key={x.l} style={{ background:'#0d1a2e', border:`1px solid ${x.c}44`, borderTop:`3px solid ${x.c}`, borderRadius:6, padding:'4px 9px', minWidth:58 }}>
+        <div style={{ fontSize:9, color:'#fbbf24', fontWeight:700, whiteSpace:'nowrap' }}>{x.l}</div>
+        <div style={{ fontSize:String(x.v).length>6?12:17, fontWeight:700, color:x.c, fontFamily:"'Orbitron'", lineHeight:'20px', whiteSpace:'nowrap' }}>{x.v}</div>
+      </div>
+    ))}
+  </div>
+);
+
 /* ════════════════════════════════════════════
    STATS PANEL
    ════════════════════════════════════════════ */
@@ -1281,6 +1293,14 @@ export default function App() {
   const isA       = k.critical_count > 0;
   const rC        = k.risk_level==='ALTO'?'#ef4444':k.risk_level==='MEDIO'?'#f59e0b':'#22c55e';
   const roleColor = role==='admin'?'#ef4444':role==='operador'?'#3b82f6':'#64748b';
+  const kpis = [
+    {l:'SISMOS',  v:k.total_earthquakes||0,                    c:'#3b82f6'},
+    {l:'ALERTAS', v:k.active_alerts||0,                        c:k.active_alerts>0?'#ef4444':'#22c55e'},
+    {l:'CRITICOS',v:k.critical_count||0,                       c:k.critical_count>0?'#ef4444':'#22c55e'},
+    {l:'BOYAS',   v:`${k.online_buoys||0}/${k.total_dart_buoys||0}`, c:k.alert_buoys>0?'#ef4444':(k.online_buoys||0)<(k.total_dart_buoys||0)?'#f59e0b':'#22c55e'},
+    {l:'FUENTES', v:`${k.sources_online||0}/${k.total_sources||0}`, c:(k.sources_online||0)>=(k.total_sources||0)?'#22c55e':'#f59e0b'},
+    {l:'RIESGO',  v:k.risk_level||'BAJO',                      c:rC},
+  ];
 
   const tabs      = ['mapa','analytics','alertas','tsunami','mareografo','oleaje','boyas','fuentes','umbrales','aria','vigia',...(isAdmin?['usuarios']:[])];
   const tabColors = { aria:'#8b5cf6', vigia:'#06b6d4', analytics:'#06b6d4', mareografo:'#06b6d4', oleaje:'#38bdf8', tsunami:'#00E5FF', usuarios:'#ef4444', fuentes:'#00bfff' };
@@ -1296,46 +1316,34 @@ export default function App() {
       <AvisoIGP tweets={data?.igp_tweets || []} />
       <AvisoMar mar={data?.mar} onAbrir={abrirAvisoMar} />
 
-      {/* ── HEADER ── */}
-      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'10px 20px', display:'flex', flexWrap:'wrap', gap:'10px 16px', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:14 }}>
-          <LogoMicrohelp height={50} />
-          <div>
-            <h1 style={{ margin:0, lineHeight:1 }}><NombreOceanWatch size={27} /></h1>
-            <p style={{ fontSize:10, color:'#fbbf24', letterSpacing:1.5, margin:0 }}>ALERTA TEMPRANA DE TSUNAMIS</p>
-          </div>
-          <div style={{ padding:'6px 14px', borderRadius:4, background:isA?'#7f1d1d':'#0f2a1a', border:`2px solid ${isA?'#ef4444':'#22c55e'}`, display:'flex', alignItems:'center', gap:6 }}>
-            <div style={{ width:10, height:10, borderRadius:'50%', background:isA?'#ef4444':'#22c55e' }}/>
-            <span style={{ fontSize:12, fontWeight:700, color:isA?'#fca5a5':'#86efac' }}>{isA?'ALERTA':'OPERATIVO'}</span>
-          </div>
+      {/* ── HEADER: MICROHELP · tres indicadores · OceanWatch · tres indicadores · usuario y hora ── */}
+      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'8px 20px', display:'grid', gridTemplateColumns:'1fr auto 1fr', gap:18, alignItems:'center', flexShrink:0 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
+          <LogoMicrohelp height={46} />
+          <Indicadores items={kpis.slice(0,3)} />
         </div>
-        {/* ── Indicadores: dentro de la franja, para dejarle altura al contenido ── */}
-        <div data-kpis style={{ display:'grid', gridTemplateColumns:'repeat(5,minmax(58px,auto)) minmax(100px,auto)', gap:6, flex:'0 1 auto', minWidth:0 }}>
-          {[
-            {l:'SISMOS',  v:k.total_earthquakes||0,                    c:'#3b82f6'},
-            {l:'ALERTAS', v:k.active_alerts||0,                        c:k.active_alerts>0?'#ef4444':'#22c55e'},
-            {l:'CRITICOS',v:k.critical_count||0,                       c:k.critical_count>0?'#ef4444':'#22c55e'},
-            {l:'BOYAS',   v:`${k.online_buoys||0}/${k.total_dart_buoys||0}`, c:k.alert_buoys>0?'#ef4444':(k.online_buoys||0)<(k.total_dart_buoys||0)?'#f59e0b':'#22c55e'},
-            {l:'FUENTES', v:`${k.sources_online||0}/${k.total_sources||0}`, c:(k.sources_online||0)>=(k.total_sources||0)?'#22c55e':'#f59e0b'},
-            {l:'RIESGO',  v:k.risk_level||'BAJO',                      c:rC},
-        ].map(x => (
-            <div key={x.l} style={{ background:'#0d1a2e', border:`1px solid ${x.c}44`, borderTop:`3px solid ${x.c}`, borderRadius:6, padding:'5px 9px', minWidth:0 }}>
-              <div style={{ fontSize:9, color:'#fbbf24', fontWeight:700, whiteSpace:'nowrap' }}>{x.l}</div>
-              <div style={{ fontSize:String(x.v).length>6?12:17, fontWeight:700, color:x.c, fontFamily:"'Orbitron'", lineHeight:'20px', whiteSpace:'nowrap' }}>{x.v}</div>
-            </div>
-          ))}
+        <div style={{ textAlign:'center' }}>
+          <h1 style={{ margin:0, lineHeight:1, display:'flex', alignItems:'center', justifyContent:'center', gap:10 }}>
+            <NombreOceanWatch size={28} />
+            <span role="img" aria-label={isA?'Sismo crítico en curso':'Sin sismos críticos'} title={isA?'Rojo: hay un sismo crítico (M7.5 o más)':'Verde: sin sismos críticos'}
+              style={{ width:14, height:14, borderRadius:'50%', background:isA?'#ef4444':'#22c55e', boxShadow:`0 0 10px ${isA?'#ef4444':'#22c55e'}`, animation:isA?'blink 0.8s infinite':'none' }}/>
+          </h1>
+          <p style={{ fontSize:10, color:'#fbbf24', letterSpacing:1.5, margin:0, whiteSpace:'nowrap' }}>ALERTA TEMPRANA DE TSUNAMIS</p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:20 }}>
-          <div style={{ textAlign:'right' }}>
-            <div style={{ fontSize:11, color:'#94a3b8' }}>{userProfile?.full_name||session?.user?.email}</div>
-            <div style={{ display:'flex', alignItems:'center', gap:6, justifyContent:'flex-end', marginTop:2 }}>
-              <span style={{ fontSize:9, padding:'2px 8px', borderRadius:3, background:`${roleColor}22`, color:roleColor, fontWeight:700, letterSpacing:1 }}>{role?.toUpperCase()}</span>
-              <button onClick={logout} style={{ fontSize:9, padding:'2px 8px', background:'#1e3a5f', border:'1px solid #334155', borderRadius:3, color:'#94a3b8', cursor:'pointer', fontFamily:'inherit', letterSpacing:1 }}>SALIR</button>
+        <div style={{ display:'flex', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
+          <Indicadores items={kpis.slice(3)} />
+          <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+            <div style={{ textAlign:'right' }}>
+              <div style={{ fontSize:11, color:'#94a3b8' }}>{userProfile?.full_name||session?.user?.email}</div>
+              <div style={{ display:'flex', alignItems:'center', gap:6, justifyContent:'flex-end', marginTop:2 }}>
+                <span style={{ fontSize:9, padding:'2px 8px', borderRadius:3, background:`${roleColor}22`, color:roleColor, fontWeight:700, letterSpacing:1 }}>{role?.toUpperCase()}</span>
+                <button onClick={logout} style={{ fontSize:9, padding:'2px 8px', background:'#1e3a5f', border:'1px solid #334155', borderRadius:3, color:'#94a3b8', cursor:'pointer', fontFamily:'inherit', letterSpacing:1 }}>SALIR</button>
+              </div>
             </div>
-          </div>
-          <div style={{ textAlign:'right' }}>
-            <div style={{ fontFamily:"'Orbitron'", fontSize:20, whiteSpace:'nowrap', fontWeight:700, color:'#f59e0b' }}>{now.toLocaleTimeString('es-PE')}</div>
-            <div style={{ fontSize:11, color:'#fbbf24' }}>{now.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+            <div style={{ textAlign:'right' }}>
+              <div style={{ fontFamily:"'Orbitron'", fontSize:20, whiteSpace:'nowrap', fontWeight:700, color:'#f59e0b' }}>{now.toLocaleTimeString('es-PE')}</div>
+              <div style={{ fontSize:11, color:'#fbbf24' }}>{now.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+            </div>
           </div>
         </div>
       </header>

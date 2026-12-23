@@ -20,11 +20,11 @@ const TRAMOS = ['madrugada', 'mañana', 'tarde', 'noche'];
 const clave = z => String(z.zona).split(/\s+/).pop().toLowerCase();
 const fecha = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', ...o });
 
-export default function GraficoOleaje({ aviso, mar, ahora = Date.now() }) {
+export default function GraficoOleaje({ aviso, mar, children = null, ahora = Date.now() }) {
   const [sel, setSel] = useState(null);
   const dias = diasDelAviso(aviso);
   const zonas = (aviso.zonas || []).map(z => ({ ...z, k: clave(z), f: fasesDeZona(z, dias) }));
-  if (!dias.length || !zonas.some(z => z.f)) return null;
+  if (!dias.length || !zonas.some(z => z.f)) return children;
   const n = dias.length * 4;
   const pos = (ahora - 5 * 3600000 - dias[0]) / (6 * 3600000);     // momento actual en hora de Lima
   const hoy = pos >= 0 && pos < n ? Math.floor(pos) : null;
@@ -85,6 +85,7 @@ export default function GraficoOleaje({ aviso, mar, ahora = Date.now() }) {
           Cada día tiene cuatro tramos: madrugada, mañana, tarde y noche.{hoy !== null && ' La línea celeste marca la hora actual.'} Toca un tramo y el mapa muestra ese momento.
           Gráfico armado por OceanWatch a partir del texto del aviso; ante cualquier duda, vale el aviso oficial.
         </div>
+        {children}
       </div>
     </div>
   );

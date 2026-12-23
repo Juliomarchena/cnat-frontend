@@ -2,9 +2,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { supabase } from './supabaseClient';
 import PanelOlas from './PanelOlas';
 import NivelPuertos from './NivelPuertos';
+import ResumenOleaje from './ResumenOleaje';
 
 /**
- * ModuloOleaje.jsx — versión 1.2 (22/12/2026)
+ * ModuloOleaje.jsx — versión 1.3 (22/12/2026)
  * Pestaña «🌊 OLEAJE» de OceanWatch
  * MICROHELP © 2026
  *
@@ -191,10 +192,15 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
     <div style={{ padding:20, height:'100%', overflow:'auto', boxSizing:'border-box' }}>
 
       {/* ── Encabezado ── */}
-      <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap', marginBottom:14 }}>
+      <div style={{ display:'flex', alignItems:'center', gap:16, flexWrap:'wrap', marginBottom:12 }}>
         <div>
           <div style={{ fontFamily:"'Orbitron'", fontSize:20, fontWeight:700, color:'#38bdf8', letterSpacing:2 }}>🌊 OLEAJE · NIVEL DEL MAR</div>
-          <div style={{ fontSize:13, color:'#94a3b8', marginTop:4 }}>Últimas 24 horas frente a lo habitual en cada estación · leído {hora(leido)} (hora de Lima)</div>
+          {/* Veredicto y conteo, en una sola línea */}
+          <div data-veredicto style={{ display:'flex', flexWrap:'wrap', gap:'4px 14px', alignItems:'baseline', fontSize:13, color:'#cbd5e1', marginTop:4 }}>
+            <b style={{ color:veredicto.c, fontSize:15 }}>{veredicto.t}</b>
+            <span>Estaciones: {['MUY ELEVADO','ELEVADO','NORMAL','REVISAR SENSOR'].filter(cuenta).map((e, i) => <span key={e}>{i > 0 && ' · '}<b style={{ color:ESTADO[e].c }}>{cuenta(e)}</b> {e.toLowerCase()}</span>)}</span>
+            <span style={{ color:'#94a3b8' }}>leído {hora(leido)}</span>
+          </div>
         </div>
         <div style={{ marginLeft:'auto', display:'flex', gap:10 }}>
           <button onClick={leer} disabled={cargando} style={btn('#38bdf8', cargando)}>{cargando ? 'LEYENDO…' : '↻ ACTUALIZAR'}</button>
@@ -207,23 +213,7 @@ th{background:#0a1628;color:#fff;padding:6px;text-align:left}td{border-bottom:1p
       {error && <div style={{ padding:14, border:'2px solid #ef4444', borderRadius:8, color:'#fca5a5', fontSize:15, marginBottom:14 }}>
         No se pudieron leer los mareógrafos: {error}. Verifica que hayas iniciado sesión.</div>}
 
-      {/* ── Veredicto y conteo ── */}
-      <div style={{ display:'grid', gridTemplateColumns:'2fr repeat(4,1fr)', gap:10, marginBottom:16 }}>
-        <div style={{ background:'#0d1a2e', border:`2px solid ${veredicto.c}`, borderRadius:8, padding:14 }}>
-          <div style={{ fontSize:11, color:'#fbbf24', fontWeight:700, letterSpacing:1 }}>SITUACIÓN DEL LITORAL</div>
-          <div style={{ fontSize:17, color:veredicto.c, fontWeight:700, marginTop:6, lineHeight:1.4 }}>{veredicto.t}</div>
-        </div>
-        {['MUY ELEVADO','ELEVADO','NORMAL','REVISAR SENSOR'].map(e => (
-          <div key={e} style={{ background:'#0d1a2e', border:`1px solid ${ESTADO[e].c}66`, borderRadius:8, padding:14, position:'relative' }}>
-            <div style={{ position:'absolute', top:0, left:0, right:0, height:3, background:ESTADO[e].c, borderRadius:'8px 8px 0 0' }}/>
-            <div style={{ fontSize:11, color:'#fbbf24', fontWeight:700 }}>{e}</div>
-            <div style={{ fontSize:28, fontFamily:"'Orbitron'", color:ESTADO[e].c, fontWeight:700 }}>{cuenta(e)}</div>
-            <div style={{ fontSize:11, color:'#94a3b8' }}>estaciones</div>
-          </div>
-        ))}
-      </div>
-
-      <PanelOlas mar={mar} />
+      <PanelOlas mar={mar} resumen={<ResumenOleaje mar={mar} estaciones={validas} nombre={nombre} />} />
       <NivelPuertos filas={conDatos} nombre={nombre} />
 
       {/* ── Tabla de estaciones ── */}

@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 
 /**
- * AutoReport.jsx — VIGÍA::ANÁLISIS  (el "piloto" del OceanWatch)
+ * AutoReport.jsx — ARIA::ANÁLISIS  (el "piloto" del OceanWatch)
  * MICROHELP © 2026
  * v3.5 — Seguridad: la llamada a Claude pasa por la Edge Function "aria"
  *        (la API key ya NO vive en el navegador; eliminado REACT_APP_CLAUDE_KEY).
@@ -81,7 +81,7 @@ function buildPrompt(data) {
     ? tsunamiSospechosos.map(fmtLinea).join('\n')
     : 'Ninguno: no hay sismos M6.5+ someros en el periodo.';
 
-  return `Eres VIGÍA, el analista de guardia de OceanWatch.
+  return `Eres ARIA, el analista de guardia de OceanWatch.
 
 TU ROL: NO listar sismos —de eso se encarga el panel FEED SÍSMICO—. Tu trabajo es
 INTERPRETAR la situación a nivel nacional y decidir si algún sismo (cercano o lejano)
@@ -190,7 +190,7 @@ export default function AutoReport({ data }) {
         <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:6 }}>
           <div style={{ display:'flex', alignItems:'center', gap:8 }}>
             <span style={{ fontSize:11, color:'#00ff00', letterSpacing:3, fontWeight:700, fontFamily:"'Courier New',monospace", textShadow:'0 0 8px rgba(0,255,0,0.5)' }}>
-              VIGÍA::ANÁLISIS
+              ARIA::ANÁLISIS
             </span>
             <div style={{ width:8, height:8, borderRadius:'50%', background:'#00ff00', animation:'blink 1.5s infinite', boxShadow:'0 0 6px #00ff00' }}/>
           </div>
@@ -227,7 +227,7 @@ export default function AutoReport({ data }) {
             letterSpacing:0.3, minHeight:60,
           }}>
             {loading&&!displayText
-              ? 'Conectando con VIGÍA...\nAnalizando situación sísmica del Perú...'
+              ? 'Conectando con ARIA...\nAnalizando situación sísmica del Perú...'
               : displayText||'Iniciando análisis...'}
             {typing&&<span style={{ animation:'blink 0.4s infinite', color:'#00ff00', textShadow:'0 0 8px #00ff00' }}>█</span>}
           </div>
@@ -235,7 +235,7 @@ export default function AutoReport({ data }) {
 
         {/* Footer */}
         <div style={{ borderTop:'1px solid #00ff0015', marginTop:6, paddingTop:4, display:'flex', justifyContent:'space-between' }}>
-          <span style={{ fontSize:8, color:'#00ff0044', fontFamily:"'Courier New',monospace" }}>OceanWatch::VIGÍA::v3.5 | Auto:5min</span>
+          <span style={{ fontSize:8, color:'#00ff0044', fontFamily:"'Courier New',monospace" }}>OceanWatch::ARIA::v3.6 | Auto:5min</span>
           <span style={{ fontSize:8, color:'#00ff0044', fontFamily:"'Courier New',monospace" }}>Claude AI</span>
         </div>
       </div>

@@ -14,21 +14,21 @@ const f     = d => d ? d.split('-').reverse().join('/') : '—';
 const td    = { padding:'9px 12px', fontSize:14, color:'#e2e8f0', borderBottom:'1px solid #13233d' };
 const th    = { padding:'9px 12px', fontSize:12, color:'#fbbf24', fontWeight:700, textAlign:'left', borderBottom:'2px solid #1e3a5f' };
 
-export default function PanelOlas({ mar }) {
+export default function PanelOlas({ mar, resumen = null }) {
   if (!mar) return null;
   const puertos = (mar.puertos || []).filter(p => mar.olas?.[p.code]);
   return (
     <div style={{ marginBottom:18 }}>
       {(mar.avisos_dhn || []).length === 0
         ? <div style={{ padding:12, border:'1px solid #22c55e66', borderRadius:8, color:'#86efac', fontSize:14, marginBottom:14 }}>La Marina no tiene un aviso especial de oleaje vigente.</div>
-        : mar.avisos_dhn.map(a => (
+        : mar.avisos_dhn.map((a, i) => (
           <div key={a.id} style={{ border:'2px solid #38bdf8', borderRadius:8, background:'#04121f', padding:16, marginBottom:14 }}>
             <div style={{ display:'flex', gap:12, flexWrap:'wrap', alignItems:'baseline' }}>
               <b style={{ color:'#38bdf8', fontSize:16, fontFamily:"'Orbitron'" }}>AVISO DE LA MARINA N.° {a.numero}</b>
               <span style={{ color:'#fbbf24', fontSize:14 }}>Válido del {f(a.valido_desde)} al {f(a.valido_hasta)}</span>
               <a href="https://www.dhn.mil.pe/portal/avisos-especiales" target="_blank" rel="noreferrer" style={{ marginLeft:'auto', color:'#38bdf8', fontSize:13 }}>Ver aviso oficial ↗</a>
             </div>
-            <GraficoOleaje aviso={a} mar={mar} />
+            <GraficoOleaje aviso={a} mar={mar}>{i === 0 ? resumen : null}</GraficoOleaje>
             {(a.zonas || []).map(z => (
               <div key={z.zona} style={{ marginTop:10, fontSize:14, color:'#e2e8f0', lineHeight:1.6 }}>
                 <b style={{ color:'#fbbf24' }}>{z.zona}</b> <span style={{ color:'#94a3b8' }}>{z.tramo && `(${z.tramo})`}</span><br/>{z.detalle}
@@ -36,6 +36,8 @@ export default function PanelOlas({ mar }) {
             ))}
           </div>
         ))}
+
+      {(mar.avisos_dhn || []).length === 0 && resumen && <div style={{ marginBottom:14 }}>{resumen}</div>}
 
       {puertos.length > 0 && (
         <div style={{ background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, overflow:'hidden' }}>
