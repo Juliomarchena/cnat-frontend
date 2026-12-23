@@ -2,52 +2,64 @@ import React from 'react';
 import { NIVELES } from './GraficoOleaje';
 
 /**
- * EstimacionOleaje.jsx — v1.0
- * Franja «Estimación de OceanWatch»: nivel de oleaje que el modelo propio espera para hoy y los próximos 5 días, por zona.
- * Va debajo del aviso de la Marina y nunca lo reemplaza. No enciende la sirena ni manda avisos. MICROHELP © 2026
+ * EstimacionOleaje.jsx — v2.0
+ * Franja «Pronóstico de OceanWatch»: ola esperada mar afuera para hoy y 5 días, en metros y frente a lo normal, por zona.
+ * Sale del pronóstico de la NOAA corregido con olas medidas por satélite (Copernicus). Va debajo del aviso de la Marina y
+ * nunca lo reemplaza. No enciende la sirena ni manda avisos. MICROHELP © 2026
+ *
+ * Cada tramo de 6 horas llega como [metros, veces lo normal, nivel, nivel al que podría llegar por momentos].
  */
 const DIA = 86400000, TRAMO = 6 * 3600000;
 const TRAMOS = ['madrugada', 'mañana', 'tarde', 'noche'];
 const dia = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', ...o });
+const fechaCorta = s => dia(Date.parse(`${s}T00:00:00Z`), { day:'numeric', month:'long', year:'numeric' });
+const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
 
 export default function EstimacionOleaje({ e, ahora = Date.now() }) {
   if (!e?.zonas) return null;
   const inicio = Date.parse(`${e.desde}T00:00:00Z`), n = e.zonas.norte.length, dias = n / 4;
   const pos = (ahora - 5 * 3600000 - inicio) / TRAMO;                 // hora de Lima
   if (pos < 0 || pos > n - 8) return null;                            // cálculo atrasado: no se muestra
-  const bloques = f => f.reduce((o, v, j) => { const u = o[o.length - 1]; if (u && u.v === v) u.l++; else o.push({ v, a:j, l:1 }); return o; }, []);
+  const cuando = j => `${dia(inicio + Math.floor(j / 4) * DIA, { weekday:'long' })} en la ${TRAMOS[j % 4]}`;
+  const tono = c => !c ? 'transparent' : c[3] > c[2] && c[3] >= 2 ? `repeating-linear-gradient(135deg, ${NIVELES[c[2]].c} 0 10px, ${NIVELES[c[3]].c} 10px 16px)` : NIVELES[c[2]].c;
   // Lo más fuerte que viene, en una frase
-  const picos = Object.entries(e.zonas).map(([z, f]) => { const v = Math.max(...f.slice(Math.floor(pos)).map(x => x || 0)); return { z, v }; });
-  const max = Math.max(...picos.map(p => p.v)), donde = picos.filter(p => p.v === max).map(p => p.z);
-  const frase = max === 0 ? 'No se espera oleaje anómalo.' : `Lo más fuerte: ${NIVELES[max].n.toLowerCase()} en ${donde.length === 3 ? 'todo el litoral' : `el ${donde.join(' y el ')}`}.`;
+  let max = null;
+  Object.entries(e.zonas).forEach(([z, f]) => f.forEach((c, j) => { if (c && j >= Math.floor(pos) && (!max || c[1] > max.c[1])) max = { z, j, c }; }));
+  const momentos = Object.values(e.zonas).some(f => f.some((c, j) => c && j >= Math.floor(pos) && c[3] > c[2] && c[3] >= 2));
+  const s = e.medidas?.semana;
   return (
     <section data-estimacion style={{ border:'1px solid #475569', borderRadius:8, background:'#0a1628', padding:'10px 16px 12px', marginBottom:14 }}>
+      <style>{'@media(max-width:760px){.ow-est-x{display:none}}'}</style>
       <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:8 }}>
-        <b style={{ color:'#e2e8f0', fontSize:14, fontFamily:"'Orbitron'" }}>ESTIMACIÓN DE OCEANWATCH · 5 DÍAS</b>
-        <span style={{ fontSize:14, color:'#fbbf24' }}>{frase}</span>
+        <b style={{ color:'#e2e8f0', fontSize:14, fontFamily:"'Orbitron'" }}>PRONÓSTICO DE OCEANWATCH · 5 DÍAS</b>
+        {max && <span data-frase style={{ fontSize:14, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}
         <span style={{ marginLeft:'auto', fontSize:13, color:'#cbd5e1' }}>No reemplaza el aviso de la Marina</span>
       </div>
-      <div style={{ display:'grid', gridTemplateColumns:'90px 1fr', rowGap:4 }}>
+      <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
         <div/>
         <div style={{ display:'grid', gridTemplateColumns:`repeat(${dias},1fr)` }}>
           {Array.from({ length:dias }, (_, d) => <div key={d} style={{ textAlign:'center', fontSize:13, fontWeight:700, color:d === Math.floor(pos / 4) ? '#38bdf8' : '#e2e8f0', borderLeft:'1px solid #1e3a5f' }}>
-            {dia(inicio + d * DIA, { weekday:'short' }).replace('.', '')} {dia(inicio + d * DIA, { day:'numeric' })}{d === Math.floor(pos / 4) && ' · HOY'}</div>)}
+            {dia(inicio + d * DIA, { weekday:'short' }).replace('.', '')} {dia(inicio + d * DIA, { day:'numeric' })}{d === Math.floor(pos / 4) && <span className="ow-est-x"> · HOY</span>}</div>)}
         </div>
         {['norte', 'centro', 'sur'].map(z => (
           <React.Fragment key={z}>
             <div style={{ fontSize:13, fontWeight:700, color:'#e2e8f0', alignSelf:'center' }}>{z.toUpperCase()}</div>
-            <div data-zona={z} style={{ position:'relative', height:24, display:'grid', gridTemplateColumns:`repeat(${n},1fr)` }}>
-              {bloques(e.zonas[z]).map(b => { const v = NIVELES[b.v ?? 0], fin = b.a + b.l - 1, cuando = j => `${dia(inicio + Math.floor(j / 4) * DIA, { weekday:'long', day:'numeric' })}, ${TRAMOS[j % 4]}`; return (
-                <div key={b.a} title={`${b.v == null ? 'Sin dato' : v.n}: de ${cuando(b.a)} a ${cuando(fin)}`}
-                  style={{ gridColumn:`${b.a + 1} / span ${b.l}`, gridRow:1, background:b.v == null ? 'transparent' : v.c, color:v.t, borderRadius:4, marginRight:2, overflow:'hidden', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700, whiteSpace:'nowrap' }}>
-                  {b.l > 1 && b.v != null && v.corto}</div>); })}
-              <div style={{ position:'absolute', top:-2, bottom:-2, left:`${pos / n * 100}%`, width:3, background:'#38bdf8', boxShadow:'0 0 0 1px #04121f', pointerEvents:'none' }}/>
+            <div data-zona={z} style={{ position:'relative', height:30, display:'grid', gridTemplateColumns:`repeat(${n},1fr)`, borderRadius:4, overflow:'hidden' }}>
+              {e.zonas[z].map((c, j) => <div key={j} title={c ? `${cuando(j)}: ${c[0].toFixed(1)} m, ${pct(c[1])}. ${NIVELES[c[2]].n}${c[3] > c[2] && c[3] >= 2 ? `; podría llegar a ${NIVELES[c[3]].n.toLowerCase()} por momentos` : ''}` : 'Sin dato'}
+                style={{ gridColumn:j + 1, gridRow:1, background:tono(c) }}/>)}
+              {/* La ola más alta de cada día, con fondo propio para que se lea sobre cualquier color */}
+              {Array.from({ length:dias }, (_, d) => { const f = e.zonas[z].slice(d * 4, d * 4 + 4).filter(Boolean); if (!f.length) return null; const c = f.reduce((a, b) => (b[0] > a[0] ? b : a)); return (
+                <div key={`d${d}`} style={{ gridColumn:`${d * 4 + 1} / span 4`, gridRow:1, display:'flex', alignItems:'center', justifyContent:'center', borderLeft:d ? '2px solid #0a1628' : 'none', pointerEvents:'none' }}>
+                  <span style={{ background:'#020617d9', color:'#fff', borderRadius:4, padding:'2px 7px', fontSize:13, fontWeight:700, whiteSpace:'nowrap' }}>{c[0].toFixed(1)} m<span className="ow-est-x" style={{ fontWeight:400 }}> · {NIVELES[c[2]].corto.toLowerCase() || 'normal'}</span></span></div>); })}
+              <div style={{ position:'absolute', top:0, bottom:0, left:`${pos / n * 100}%`, width:3, background:'#38bdf8', boxShadow:'0 0 0 1px #04121f', pointerEvents:'none' }}/>
             </div>
           </React.Fragment>
         ))}
       </div>
-      <div style={{ fontSize:12, color:'#94a3b8', marginTop:8, lineHeight:1.5 }}>
-        Modelo que aprendió de 158 avisos de la Marina, con el pronóstico de olas de la NOAA. En la prueba detectó 7 de cada 10 oleajes moderados o fuertes con 5 días de anticipación; 3 de cada 10 veces marcó de más.
+      <div style={{ fontSize:12, color:'#cbd5e1', marginTop:8, lineHeight:1.5 }}>
+        Altura de ola mar afuera, la mayor de cada día; en la playa puede ser distinta. Colores: los mismos del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{' '}
+        <span style={{ color:'#94a3b8' }}>Pronóstico de la NOAA corregido con {Number(e.pares).toLocaleString('es-PE')} mediciones de satélite (Copernicus), hasta el {fechaCorta(e.hasta)}.
+          {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>
     </section>
   );

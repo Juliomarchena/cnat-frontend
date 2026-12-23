@@ -5,10 +5,10 @@
 
 ---
 
-## [v3.9.0 sin publicar] — Estimación propia de oleaje a 5 días
+## [v3.9.0] — 23/12/2026 · Pronóstico de oleaje de OceanWatch
 
 ### Agregado
-- `EstimacionOleaje.jsx` v1.0: franja debajo del aviso de la Marina, por zona y tramo de 6 horas. Necesita el backend v2.7.0; si no hay dato reciente, no se muestra.
+- `EstimacionOleaje.jsx` v2.0: franja debajo del aviso de la Marina con la ola esperada en metros y frente a lo normal, hoy y 5 días, por zona. Necesita el backend v2.7.0; si no hay dato reciente, no se muestra.
 
 ---
 
