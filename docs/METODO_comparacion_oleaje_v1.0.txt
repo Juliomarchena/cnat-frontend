@@ -1,0 +1,23 @@
+COMPARACIÓN DE OLEAJE: DHN frente a WAVEWATCH III y MFWAM (Copernicus Marine)
+Método v1.0 — fijado el 22/12/2026, ANTES de calcular ningún resultado. MICROHELP
+
+QUÉ SE COMPARA. Un aviso (pronóstico de la DHN, con días de anticipación) con dos modelos de olas. Ninguno es una ola medida.
+Se mide COINCIDENCIA, no acierto. Saber quién acertó exige olas medidas (boyas o altimetría satelital).
+
+FUENTES
+- DHN: texto de los avisos especiales de oleaje (tabla dhn_avisos), leído con fasesOleaje.js.
+- WW3: WAVEWATCH III de la Universidad de Hawái (PacIOOS), con vientos GFS de la NOAA; 0.5°, desde 2017. Serie «mejor pronóstico».
+- MFWAM: modelo de Météo-France que distribuye Copernicus Marine; 0.08°, desde octubre de 2021. Se lee por Open-Meteo.
+
+REGLAS
+1. Variable: altura significativa total. Punto: el centro de la celda de WW3 que CNAT ya usa por puerto, el mismo para los dos modelos.
+2. Normal: promedio de la altura del mismo modelo, puerto y mes en 2022-2025 (la DHN habla de «promedio de las alturas»).
+3. Tramos de 6 horas de Lima (0-6, 6-12, 12-18, 18-24). Se usa la altura promedio del tramo dividida entre lo normal.
+4. Zona: mediana de las razones de sus puertos. Norte: Talara, Paita, Lobos, Salaverry. Centro: Chimbote, Chancay, Callao, Pisco, Marcona. Sur: Matarani, Ilo.
+5. Escala: menos de 1.15 sin anomalía; 1.15 a <1.5 ligero; 1.5 a <2 moderado; 2 a 3 fuerte; más de 3 muy fuerte.
+   La DHN no publica desde cuánto empieza «ligero»: el 1.15 es una decisión nuestra. Se informa también con 1.05 y 1.25.
+6. Si dos avisos cubren un tramo, manda el que empezó después. Una zona que el lector no entiende no entra.
+7. «Fuerte por momentos» cuenta como fuerte. El promedio de 6 horas suaviza los momentos: puede bajar la coincidencia.
+8. Se informa: mismo nivel, a un nivel de distancia, modelo por debajo y modelo por encima, solo dentro de los avisos; y kappa ponderado cuadrático.
+
+LÍMITES. La altura no refleja el período: una ola baja y muy larga, como las del noroeste, golpea más de lo que su altura indica.
