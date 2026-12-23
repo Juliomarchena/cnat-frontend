@@ -10,7 +10,7 @@
 ### Seguridad
 - `llamarIA.js` v1.0: todas las consultas a ARIA envían la sesión del usuario.
 - Funciones `aria` v5 y `vigia` v4: exigen un usuario activo; `aria` limita el tamaño de cada pedido.
-- `supabase/sql/seguridad_v1_0.sql`: solo el servidor escribe en la base de datos; quien se registre entra como solo lectura. Incluye el archivo para volver atrás.
+- `supabase/sql/seguridad_v1_0.sql`: solo el servidor escribe en la base de datos; quien se registre entra como solo lectura e inactivo. Incluye el archivo para volver atrás.
 
 ### Orden para publicar
 1. Página. 2. Funciones. 3. SQL.
