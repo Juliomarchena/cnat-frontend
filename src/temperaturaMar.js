@@ -9,6 +9,18 @@
  * Aquí se lee ese valor y se pinta de nuevo por franjas: la leyenda y los números salen del dato, no de la vista.
  */
 const GIBS = 'https://gibs.earthdata.nasa.gov/';
+/** Pide a la NASA con tope de espera y dos reintentos: a ratos responde lento o corta la conexión. */
+async function pedir(ruta, leer) {
+  for (let i = 0; ; i++) {
+    const corte = new AbortController(), id = setTimeout(() => corte.abort(), 15000);
+    try {
+      const r = await fetch(GIBS + ruta, { signal:corte.signal });
+      if (r.ok) return await leer(r);
+      if (r.status === 404 || i === 2) throw Object.assign(new Error(`NASA ${r.status}`), { fin:true });
+    } catch (e) { if (e.fin || i === 2) throw e; } finally { clearTimeout(id); }
+    await new Promise(ok => setTimeout(ok, 700 * (i + 1)));
+  }
+}
 export const CAPA = {
   anom: { id:'GHRSST_L4_MUR_Sea_Surface_Temperature_Anomalies', tabla:'GHRSST_Sea_Surface_Temperature_Anomalies' },
   temp: { id:'GHRSST_L4_MUR_Sea_Surface_Temperature', tabla:'GHRSST_Sea_Surface_Temperature' },
@@ -39,8 +51,7 @@ export function textoValor(modo, v, corto = false) {
 const tablas = {};
 export function tabla(modo) {
   if (!tablas[modo]) {
-    tablas[modo] = fetch(`${GIBS}colormaps/v1.3/${CAPA[modo].tabla}.xml`)
-      .then(r => { if (!r.ok) throw new Error(`tabla ${r.status}`); return r.text(); })
+    tablas[modo] = pedir(`colormaps/v1.3/${CAPA[modo].tabla}.xml`, r => r.text())
       .then(t => {
         const m = new Map();
         for (const e of new DOMParser().parseFromString(t, 'text/xml').getElementsByTagName('ColorMapEntry')) {
@@ -62,9 +73,8 @@ export function tabla(modo) {
 const DIA = 86400000, iso = t => new Date(t).toISOString().slice(0, 10);
 /** Última fecha publicada y las de hace 1, 2 y 3 meses. Si falta un día, usa el anterior que exista. */
 export async function fechas(ahora = Date.now()) {
-  const r = await fetch(`${GIBS}wmts/epsg3857/best/1.0.0/${CAPA.anom.id}/default/GoogleMapsCompatible_Level7/all/${iso(ahora - 130 * DIA)}.xml`);
-  if (!r.ok) throw new Error(`fechas ${r.status}`);
-  const d = new DOMParser().parseFromString(await r.text(), 'text/xml').getElementsByTagName('Domain')[0]?.textContent || '';
+  const xml = await pedir(`wmts/epsg3857/best/1.0.0/${CAPA.anom.id}/default/GoogleMapsCompatible_Level7/all/${iso(ahora - 130 * DIA)}.xml`, r => r.text());
+  const d = new DOMParser().parseFromString(xml, 'text/xml').getElementsByTagName('Domain')[0]?.textContent || '';
   const tramos = d.split(',').map(x => x.trim().split('/')).filter(x => /^\d{4}-\d\d-\d\d$/.test(x[0])).map(x => [Date.parse(x[0]), Date.parse(x[1] || x[0])]);
   if (!tramos.length) throw new Error('sin fechas');
   const ultima = Math.max(...tramos.map(x => x[1]));
@@ -80,9 +90,8 @@ export function valores(modo, fecha, z, x, y) {
   const k = `${modo}/${fecha}/${z}/${y}/${x}`;
   if (cache.has(k)) { const v = cache.get(k); cache.delete(k); cache.set(k, v); return v; }
   const p = (async () => {
-    const [m, r] = await Promise.all([tabla(modo), fetch(`${GIBS}wmts/epsg3857/best/${CAPA[modo].id}/default/${fecha}/GoogleMapsCompatible_Level7/${z}/${y}/${x}.png`)]);
-    if (!r.ok) throw new Error(`tesela ${r.status}`);
-    const im = await createImageBitmap(await r.blob(), { colorSpaceConversion:'none', premultiplyAlpha:'none' });
+    const [m, b] = await Promise.all([tabla(modo), pedir(`wmts/epsg3857/best/${CAPA[modo].id}/default/${fecha}/GoogleMapsCompatible_Level7/${z}/${y}/${x}.png`, r => r.blob())]);
+    const im = await createImageBitmap(b, { colorSpaceConversion:'none', premultiplyAlpha:'none' });
     const c = document.createElement('canvas'); c.width = c.height = 256;
     const g = c.getContext('2d', { willReadFrequently:true }); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, 256, 256).data, out = new Float32Array(65536);
