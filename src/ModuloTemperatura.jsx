@@ -213,6 +213,7 @@ export default function ModuloTemperatura() {
           </div>
           <div style={{ fontSize:12, color:'#cbd5e1', lineHeight:1.5 }}>
             Normal: promedio de 2003 a 2014 para el mismo día. Toca el mar para ver su temperatura.<br/>
+            Los valores de las zonas son promedios de esta imagen, no el índice oficial de El Niño.<br/>
             Si hay o no un evento El Niño lo declara el ENFEN, la comisión oficial del Perú: <a href={ENFEN} target="_blank" rel="noopener noreferrer" style={{ color:'#38bdf8' }}>ver sus comunicados</a>.
           </div>
         </div>
