@@ -13,6 +13,7 @@
 
 ### Modificado
 - Las pestañas ocupan menos ancho para que quepa la nueva.
+- ARIA::OLEAJE escribe casi tres veces más lento, para leer mientras escribe.
 
 ---
 
