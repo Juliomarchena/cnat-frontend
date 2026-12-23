@@ -5,6 +5,13 @@
 
 ---
 
+## [función vigia v5] — 23/12/2026 · VIGÍA incluye los sismos del IGP
+
+### Corregido
+- Decía «no hubo sismos en el Perú» porque solo miraba los 50 más fuertes del mundo y nunca los reportes del IGP. Ahora busca aparte los del Perú, suma el IGP, quita repetidos y usa la hora de Lima.
+
+---
+
 ## [v3.8.2] — 23/12/2026 · La IA solo responde con sesión iniciada
 
 ### Seguridad

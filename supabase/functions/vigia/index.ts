@@ -1,5 +1,6 @@
 // VIGIA - Asistente de OceanWatch
-// Edge Function v4 — exige sesión iniciada de un usuario activo
+// Edge Function v5 — suma los reportes del IGP, busca los sismos del Perú aparte y usa la hora de Lima
+// v4: exige sesión iniciada de un usuario activo
 // MICROHELP © 2026
 //
 // v3: Prompt jerárquico — sismos locales/cercanos al Perú en PRIMERA PLANA
@@ -70,11 +71,8 @@ serve(async (req) => {
     const supabase    = createClient(supabaseUrl, supabaseKey);
 
     // ─── Fechas de referencia ───
-    const ahora        = new Date();
-    const hoy          = ahora.toISOString().split("T")[0];
-    const ayer         = new Date(ahora.getTime() - 86400000).toISOString().split("T")[0];
-    const haceUnaSemana= new Date(ahora.getTime() - 7  * 86400000).toISOString().split("T")[0];
-    const hace30Dias   = new Date(ahora.getTime() - 30 * 86400000).toISOString().split("T")[0];
+    const diaLima = (dias: number) => new Date(Date.now() - (dias * 24 + 5) * 3600000).toISOString().split("T")[0];
+    const hoy = diaLima(0), ayer = diaLima(1), haceUnaSemana = diaLima(7), hace30Dias = diaLima(30);
 
     const tools = [
       {
@@ -128,9 +126,10 @@ REGLAS OPERACIONALES:
 2. Si el usuario dice "en Perú" o "peruano" → usa solo_locales_peru=true.
 3. No uses saludos ni presentaciones. Ve directo al reporte.
 4. Responde en texto plano sin asteriscos ni markdown. Usa guiones y mayúsculas para resaltar.
-5. Para eventos locales/cercanos al Perú, incluye SIEMPRE la distancia aproximada a Lima o a la costa más cercana.
+5. Para eventos locales/cercanos al Perú, incluye SIEMPRE la distancia a Lima que entrega la herramienta (distancia_lima_km). No calcules distancias por tu cuenta.
+6. Los sismos del Perú vienen del IGP, la fuente oficial. Usa los conteos de la herramienta tal como llegan; si una lista viene cortada, dilo. NUNCA afirmes que no hubo sismos en el Perú si locales_peru es mayor que cero.
 
-Fechas de referencia:
+Fechas de referencia (hora de Lima; las fechas y horas de los sismos también vienen en hora de Lima):
 - Hoy: ${hoy}
 - Ayer: ${ayer}
 - Hace 7 días: ${haceUnaSemana}
@@ -237,62 +236,82 @@ async function callClaude(systemPrompt: string, userMessage: string, history: an
   return await response.json();
 }
 
+// ─── Hora de Lima, como «2026-12-23 05:22» ───
+const horaLima = (t: string) => new Date(new Date(t).getTime() - 5 * 3600000).toISOString().slice(0, 16).replace("T", " ");
+const LIMA = { lat: -12.05, lon: -77.04 };
+
+// ─── Reporte del IGP → mismo formato que los demás sismos ───
+function deIGP(t: any) {
+  const m = /Hora Local:\s*(\d\d)\/(\d\d)\/(\d{4}),?\s*(\d\d:\d\d:\d\d)/.exec(t.raw_text || "");
+  return { event_time: m ? `${m[3]}-${m[2]}-${m[1]}T${m[4]}-05:00` : t.published_at, magnitude: t.magnitude, depth_km: t.depth_km,
+    latitude: t.latitude, longitude: t.longitude, place: t.lugar, intensidad: t.intensidad, fuente: "IGP" };
+}
+
+// ─── El mismo sismo llega de varias agencias: queda uno, con el IGP primero y luego USGS ───
+function sinRepetidos(sismos: any[]) {
+  const orden: Record<string, number> = { IGP: 0, usgs: 1, emsc: 2 };
+  const quedan: any[] = [];
+  for (const e of [...sismos].sort((a, b) => (orden[a.fuente] ?? 9) - (orden[b.fuente] ?? 9))) {
+    const t = new Date(e.event_time).getTime();
+    if (!quedan.some((q) => Math.abs(new Date(q.event_time).getTime() - t) <= 90000 && distanciaKm(q.latitude, q.longitude, e.latitude, e.longitude) <= 200)) quedan.push(e);
+  }
+  return quedan;
+}
+
 // ─── Consulta de sismos con clasificación de proximidad al Perú ───
 async function ejecutarConsultaSismos(supabase: any, params: any) {
-  let query = supabase
-    .from("earthquakes")
-    .select("id, event_time, magnitude, depth_km, place, latitude, longitude, severity, is_local, tsunami_flag, dhn_level, dhn_reason")
-    .gte("event_time", params.fecha_inicio + "T00:00:00")
-    .lte("event_time", params.fecha_fin   + "T23:59:59")
-    .order("magnitude", { ascending: false })
-    .limit(50);
-
-  if (params.region)          query = query.ilike("place", `%${params.region}%`);
-  if (params.magnitud_minima) query = query.gte("magnitude", params.magnitud_minima);
-  if (params.solo_locales_peru === true) query = query.eq("is_local", true);
-
-  const { data, error } = await query;
-  if (error) return { error: error.message };
-
-  // ── Enriquecer cada sismo con proximidad al Perú ──
-  const enriquecidos = (data || []).map((eq: any) => {
-    if (!eq.latitude || !eq.longitude) return { ...eq, proximidad_peru: "DESCONOCIDA", distancia_km: null };
-    const prox = clasificarProximidad(
-      parseFloat(eq.latitude),
-      parseFloat(eq.longitude),
-      parseFloat(eq.magnitude)
-    );
-    return {
-      ...eq,
-      proximidad_peru: prox.nivel,
-      distancia_km:    prox.distKm,
-      urgente_para_peru: prox.urgente,
-    };
-  });
-
-  // ── Separar por proximidad para facilitar el reporte ──
-  const locales    = enriquecidos.filter((e: any) => e.proximidad_peru === "LOCAL");
-  const cercanos   = enriquecidos.filter((e: any) => e.proximidad_peru === "CERCANO");
-  const regionales = enriquecidos.filter((e: any) => e.proximidad_peru === "REGIONAL");
-  const remotos    = enriquecidos.filter((e: any) => e.proximidad_peru === "REMOTO");
-  const urgentes   = enriquecidos.filter((e: any) => e.urgente_para_peru);
-
-  return {
-    total_eventos:    data.length,
-    nota:             params.solo_locales_peru ? "Filtrado por sismos locales peruanos (is_local=true)" : "Sismos globales con clasificación de proximidad al Perú",
-    resumen_proximidad: {
-      locales_peru:    locales.length,
-      cercanos:        cercanos.length,
-      regionales:      regionales.length,
-      remotos:         remotos.length,
-      urgentes_peru:   urgentes.length,
-    },
-    // ── Grupos separados para facilitar formato de primera plana ──
-    urgentes_primera_plana: urgentes.slice(0, 5),
-    sismos_locales:         locales.slice(0, 10),
-    sismos_cercanos:        cercanos.slice(0, 10),
-    sismos_regionales:      regionales.slice(0, 8),
-    otros_relevantes:       remotos.filter((e: any) => e.magnitude >= 5.5).slice(0, 5),
-    todos_los_eventos:      enriquecidos,
+  const desde = params.fecha_inicio + "T00:00:00-05:00", hasta = params.fecha_fin + "T23:59:59-05:00";
+  const minima = Number(params.magnitud_minima) || 0;
+  const base = () => {
+    let q = supabase.from("earthquakes")
+      .select("id, source_id, event_time, magnitude, depth_km, place, latitude, longitude, tsunami_flag, dhn_level, dhn_reason", { count: "exact" })
+      .gte("event_time", desde).lte("event_time", hasta).order("magnitude", { ascending: false });
+    if (minima) q = q.gte("magnitude", minima);
+    return q;
   };
+
+  // Los del Perú y alrededores se piden aparte: entre los más fuertes del mundo casi nunca aparecen
+  const cerca = base().gte("latitude", -23).lte("latitude", 4.5).gte("longitude", -89).lte("longitude", -61).limit(300);
+  let mundo = base().limit(60);
+  if (params.region && params.solo_locales_peru !== true) mundo = mundo.ilike("place", `%${params.region}%`);
+  // El IGP publica minutos después del sismo: se pide con holgura y se filtra por la hora real
+  const igp = supabase.from("igp_tweets").select("published_at, magnitude, depth_km, latitude, longitude, lugar, intensidad, raw_text")
+    .gte("published_at", desde).lte("published_at", new Date(new Date(hasta).getTime() + 86400000).toISOString())
+    .order("published_at", { ascending: false }).limit(1000);
+
+  const [c, m, g] = await Promise.all([cerca, mundo, igp]);
+  if (c.error || m.error) return { error: (c.error || m.error).message };
+
+  const t0 = new Date(desde).getTime(), t1 = new Date(hasta).getTime();
+  const delIGP = (g.data || []).map(deIGP).filter((e: any) => {
+    const t = new Date(e.event_time).getTime();
+    return t >= t0 && t <= t1 && Number(e.magnitude) >= minima;
+  });
+  const vistos = new Set();
+  const otros = [...(c.data || []), ...(m.data || [])].filter((e: any) => !vistos.has(e.id) && vistos.add(e.id))
+    .map((e: any) => ({ ...e, fuente: e.source_id }));
+
+  const todos = sinRepetidos([...delIGP, ...otros].filter((e: any) => e.latitude != null && e.longitude != null)).map((e: any) => {
+    const prox = clasificarProximidad(Number(e.latitude), Number(e.longitude), Number(e.magnitude));
+    return { magnitud: Number(e.magnitude), lugar: e.place, hora_lima: horaLima(e.event_time), profundidad_km: e.depth_km, fuente: e.fuente,
+      intensidad: e.intensidad || undefined, dhn_level: e.dhn_level || undefined, dhn_reason: e.dhn_reason || undefined, tsunami_flag: e.tsunami_flag || undefined,
+      distancia_lima_km: Math.round(distanciaKm(Number(e.latitude), Number(e.longitude), LIMA.lat, LIMA.lon)),
+      proximidad_peru: prox.nivel, urgente_para_peru: prox.urgente };
+  }).sort((a: any, b: any) => b.magnitud - a.magnitud || (a.hora_lima < b.hora_lima ? 1 : -1));
+
+  const de = (n: string) => todos.filter((e: any) => e.proximidad_peru === n);
+  const locales = de("LOCAL"), cercanos = de("CERCANO"), regionales = de("REGIONAL"), remotos = de("REMOTO");
+  const respuesta: any = {
+    periodo: `${params.fecha_inicio} a ${params.fecha_fin}, hora de Lima`,
+    conteo: { locales_peru: locales.length, cercanos: cercanos.length, regionales: regionales.length },
+    urgentes_primera_plana: todos.filter((e: any) => e.urgente_para_peru).slice(0, 5),
+    sismos_locales_peru: locales.slice(0, 25),
+    nota_locales: locales.length > 25 ? `Se listan los 25 más fuertes de ${locales.length}` : "Lista completa",
+    igp_disponible: !g.error,
+  };
+  if (params.solo_locales_peru !== true) Object.assign(respuesta, {
+    registros_mundo: m.count, nota_mundo: "Registros de todas las agencias, con posibles repetidos; se listan los más fuertes",
+    sismos_cercanos: cercanos.slice(0, 10), sismos_regionales: regionales.slice(0, 10), resto_del_mundo: remotos.slice(0, 12),
+  });
+  return respuesta;
 }
