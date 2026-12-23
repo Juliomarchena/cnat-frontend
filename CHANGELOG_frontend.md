@@ -11,6 +11,7 @@
 - `TsunamiTracker.jsx` v4.1 — el dibujo de la ola, el reloj, los km restantes y el aviso «LLEGÓ» usaban cálculos distintos (en Tohoku la ola dibujada tocaba el Callao unas 2 horas simuladas antes que el reloj, y el aviso verde salía unas 2 horas después). Ahora comparten una sola velocidad y la distancia sobre la Tierra redonda. Las horas estimadas de llegada y las alturas no cambian.
 - La ola se dibuja solo sobre el mar y su primera cresta alcanza todos los puertos peruanos.
 - Iquique y Maule se abren con el Perú dentro del encuadre.
+- `ResumenOleaje.jsx` v1.1 — ARIA::OLEAJE escribe letra por letra cada vez que se entra a OLEAJE; no pide otro texto a la IA por eso.
 
 ---
 

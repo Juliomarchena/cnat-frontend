@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { promptResumenOleaje } from './resumenOleajePrompt';
 
 /**
- * ResumenOleaje.jsx — v1.0
+ * ResumenOleaje.jsx — v1.1
  * Recuadro negro ARIA::OLEAJE: la IA resume qué pasa con el mar ahora y qué viene. MICROHELP © 2026
  * Se renueva cada hora, al cambiar el aviso de la Marina o las alertas, y con el botón REFRESH.
- * El último texto se guarda en el navegador para no pedirlo otra vez al cambiar de pestaña.
+ * El último texto se guarda en el navegador para no pedirlo otra vez al cambiar de pestaña;
+ * cada vez que se entra a OLEAJE se escribe de nuevo letra por letra, como ARIA::ANÁLISIS en MAPA.
  */
 const ENDPOINT = 'https://zgcjggfbdpfbmivwqjvt.supabase.co/functions/v1/aria';
 const CLAVE = 'oleaje_resumen_v1', HORA_MS = 3600000;
@@ -46,6 +47,15 @@ export default function ResumenOleaje({ mar, estaciones, nombre }) {
     return () => clearInterval(id);
   }, [listo, firma, pedir]);
 
+  // Efecto de máquina de escribir: al entrar a la pestaña y con cada resumen nuevo
+  const letras = useMemo(() => Array.from(r?.texto || ''), [r]);   // Array.from no parte los emojis
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    setN(0); let i = 0;
+    const id = setInterval(() => { i++; setN(i); if (i >= letras.length) clearInterval(id); }, 16);
+    return () => clearInterval(id);
+  }, [letras]);
+
   const pidiendo = estado === 'pidiendo';
   return (
     <div data-resumen="oleaje" style={{ background:'#000', border:'1px solid #00ff0055', borderRadius:6, padding:14, marginTop:14, boxShadow:'inset 0 0 60px rgba(0,255,0,0.03), 0 0 10px rgba(0,255,0,0.1)' }}>
@@ -58,7 +68,12 @@ export default function ResumenOleaje({ mar, estaciones, nombre }) {
       </div>
       <div style={{ borderTop:'1px solid #00ff0033', marginTop:8, paddingTop:8, fontSize:14, color:'#00ff00', lineHeight:1.55, whiteSpace:'pre-wrap', fontFamily:MONO, minHeight:90 }}>
         {estado && !pidiendo && <div style={{ color:'#fbbf24' }}>{estado}</div>}
-        {r?.texto || (estado ? (pidiendo ? 'Leyendo el aviso de la Marina, los mareógrafos y las olas…' : '') : 'Esperando datos…')}
+        {r && !pidiendo ? <>
+          <span data-escrito="">{letras.slice(0, n).join('')}</span>
+          {n < letras.length && <span aria-hidden="true" style={{ position:'absolute', textShadow:'0 0 8px #00ff00' }}>█</span>}
+          {/* el resto ocupa su lugar, invisible, para que la pantalla no salte mientras escribe */}
+          <span style={{ visibility:'hidden' }}>{letras.slice(n).join('')}</span>
+        </> : (estado ? (pidiendo ? 'Leyendo el aviso de la Marina, los mareógrafos y las olas…' : '') : 'Esperando datos…')}
       </div>
       <div style={{ borderTop:'1px solid #00ff0022', marginTop:8, paddingTop:6, fontSize:11, color:'#00aa00', fontFamily:MONO }}>Resumen redactado por IA con los datos de esta pantalla · se renueva cada hora · ante cualquier duda, vale el aviso oficial</div>
     </div>
