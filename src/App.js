@@ -14,6 +14,9 @@ import PanelIGP              from './PanelIGP';
 import AvisoIGP              from './AvisoIGP';
 import { botonPeru } from './MapaOleaje';
 import FeedSismico, { sismosIGP, FRANJA_PERU } from './FeedSismico';
+import AlertaSismo, { BotonSonido } from './AlertaSismo';
+import { activaSirena } from './criterioSirena';
+import { sonarPitidos } from './sirena';
 import { NombreOceanWatch, LogoMicrohelp } from './Marca';
 import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos de oleaje
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
@@ -52,22 +55,6 @@ const thrColor = a =>
   a === 'INFORMACION' ? '#3b82f6' : '#22c55e';
 
 const COLORS = ['#3b82f6','#ef4444','#f59e0b','#22c55e','#8b5cf6','#ec4899','#06b6d4','#84cc16'];
-
-function useAlarmSound() {
-  const c = useRef(null);
-  return useCallback(() => {
-    try {
-      if (!c.current) c.current = new (window.AudioContext || window.webkitAudioContext)();
-      const o = c.current.createOscillator(), g = c.current.createGain();
-      o.connect(g); g.connect(c.current.destination);
-      o.frequency.setValueAtTime(800, c.current.currentTime);
-      o.frequency.setValueAtTime(600, c.current.currentTime + 0.15);
-      g.gain.setValueAtTime(0.3, c.current.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.01, c.current.currentTime + 0.5);
-      o.start(); o.stop(c.current.currentTime + 0.5);
-    } catch (e) {}
-  }, []);
-}
 
 const CTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
@@ -383,7 +370,7 @@ function PacificMapLeaflet({ earthquakes=[], buoys=[], puertos=[], focusedEqId=n
       const r = Math.max(5, (eq.magnitude||0)*2.5);
       const isFocused  = eq.id === focusedEqId;
       const horasAtras = (Date.now() - new Date(eq.event_time).getTime()) / 3600000;
-      const isPulse    = ((eq.severity==='critical' || eq.severity==='warning') && horasAtras <= 24) || isFocused;
+      const isPulse    = ((eq.severity==='critical' || eq.severity==='warning' || activaSirena(eq)) && horasAtras <= 24) || isFocused;
       const icon = L.divIcon({
         className:'',
         html: `<div style="position:relative;width:${r*2}px;height:${r*2}px;">${isPulse?`<div style="position:absolute;inset:0;border-radius:50%;background:${c};opacity:0.25;animation:pulse-map 1.5s infinite;transform:scale(2.5);"></div>`:''}<div style="position:absolute;inset:0;border-radius:50%;background:${igp?FRANJA_PERU:c};border:2px solid ${isFocused?'#fff':c};box-shadow:0 0 ${isFocused?14:6}px ${c};"></div>${eq.magnitude>=4.5||isFocused?`<div style="position:absolute;top:${r*2+3}px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;color:${isFocused?'#fff':c};font-family:monospace;text-shadow:0 1px 3px #000;">M${eq.magnitude}</div>`:''}</div>`,
@@ -1205,30 +1192,19 @@ export default function App() {
   const [tab,        setTab]          = useState('mapa');
   const [now,        setNow]          = useState(new Date());
   const [focusedEqId,setFocusedEqId]  = useState(null);
-  const pingRef    = useRef(null);
   const focusTimer = useRef(null);
 
-  const playAlert5s = useCallback(() => {
-    try {
-      if (!pingRef.current) pingRef.current = new (window.AudioContext||window.webkitAudioContext)();
-      const ctx = pingRef.current;
-      const beep = t => {
-        const o=ctx.createOscillator(), g=ctx.createGain();
-        o.connect(g); g.connect(ctx.destination);
-        o.type='sine'; o.frequency.setValueAtTime(1400,t); o.frequency.exponentialRampToValueAtTime(900,t+0.2);
-        g.gain.setValueAtTime(0.5,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.4);
-        o.start(t); o.stop(t+0.4);
-      };
-      const n = ctx.currentTime;
-      [0,0.6,1.2,1.8,2.4,3.0,3.6,4.2,4.8].forEach(dt => beep(n+dt));
-    } catch(e) {}
-  }, []);
-
   const focusEq = useCallback(id => {
-    setFocusedEqId(id); setTab('mapa'); playAlert5s();
+    setFocusedEqId(id); setTab('mapa'); sonarPitidos();
     if (focusTimer.current) clearTimeout(focusTimer.current);
     focusTimer.current = setTimeout(() => setFocusedEqId(null), 5000);
-  }, [playAlert5s]);
+  }, []);
+  // Sismo fuerte: el mapa vuela al lugar y lo hace parpadear 30 segundos (la sirena la maneja AlertaSismo)
+  const focoAlerta = useCallback(id => {
+    setFocusedEqId(id); setTab('mapa');
+    if (focusTimer.current) clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(() => setFocusedEqId(null), 30000);
+  }, []);
 
   // ── Estado del mar: abrir el mareógrafo de un puerto o la pestaña OLEAJE ──
   const [estacionMar, setEstacionMar] = useState(null);
@@ -1245,20 +1221,15 @@ export default function App() {
     if (focusTimer.current) clearTimeout(focusTimer.current);
   }, []);
 
-  const playAlarm = useAlarmSound();
-  const prevC     = useRef(0);
-
   const fetchData = useCallback(async () => {
     try {
       const r = await apiFetch('/dashboard');
       const d = await r.json();
       puertosRef.current = d.mar?.puertos || [];
       setData(d); setError(null);
-      if (d.kpis?.critical_count > 0 && d.kpis.critical_count > prevC.current) playAlarm();
-      prevC.current = d.kpis?.critical_count || 0;
     } catch (e) { setError(e.message); }
     finally { setLoading(false); }
-  }, [playAlarm]);
+  }, []);
 
   useEffect(() => {
     if (session) { fetchData(); const i=setInterval(fetchData,30000); return ()=>clearInterval(i); }
@@ -1313,6 +1284,7 @@ export default function App() {
       {isA && <div style={{ position:'fixed', inset:0, zIndex:100, pointerEvents:'none', border:'4px solid #ef4444', animation:'pulse-border 0.5s infinite' }}/>}
 
       {/* ── AVISO IGP: visible en todas las pestañas ── */}
+      <AlertaSismo sismos={sismos} onFoco={focoAlerta} />
       <AvisoIGP tweets={data?.igp_tweets || []} />
       <AvisoMar mar={data?.mar} onAbrir={abrirAvisoMar} />
 
@@ -1333,6 +1305,7 @@ export default function App() {
         <div style={{ display:'flex', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
           <Indicadores items={kpis.slice(3)} />
           <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+            <BotonSonido />
             <div style={{ textAlign:'right' }}>
               <div style={{ fontSize:11, color:'#94a3b8' }}>{userProfile?.full_name||session?.user?.email}</div>
               <div style={{ display:'flex', alignItems:'center', gap:6, justifyContent:'flex-end', marginTop:2 }}>

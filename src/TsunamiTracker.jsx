@@ -261,7 +261,8 @@ function PacificMap({event,elapsedHours,portsETA,viewBox,mapRef,onWheel,onMouseD
   const rupPts=ruptureEndpoints(event.epicenter,fp.strike,fp.lengthKm||200);
   const rupA=pC(rupPts[0].lat,rupPts[0].lon);
   const rupB=pC(rupPts[1].lat,rupPts[1].lon);
-  const dipDir=dipDirection(fp.strike);
+  // La ola que cruza el océano sale hacia la fosa (lado contrario al buzamiento), no hacia el continente
+  const dipDir=(dipDirection(fp.strike)+180)%360;
   const oppDir=(dipDir+180)%360;
   const waveKm=waveFrontRadiusKm(elapsedHours);
   const showWaves=elapsedHours>0&&waveKm>50;
@@ -667,7 +668,7 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
             <button
               style={{...sBtn(playing,playing?'#FB8C00':'#00E5FF',playing?'rgba(251,140,0,0.12)':'rgba(0,229,255,0.08)'),
                 padding:'5px 16px',fontSize:13,whiteSpace:'nowrap',border:`2px solid ${playing?'#FB8C00':'#00E5FF'}`,flexShrink:0}}
-              onClick={()=>{setPlaying(p=>!p);lastRef.current=0;}}>
+              onClick={()=>{if(!playing&&!selectedEq){activateDemo(demoScenario);return;}setPlaying(p=>!p);lastRef.current=0;}}>
               {playing?'⏸ PAUSAR':'▶ SIMULAR'}
             </button>
 
@@ -925,7 +926,7 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
                 ['Mecanismo',selectedEq.mechanism||'Subducción'],
                 ['Strike / Rake',`${selectedEq.faultParams?.strike||0}° / ${selectedEq.faultParams?.rake||90}°`],
                 ['Ruptura',`${selectedEq.faultParams?.lengthKm||'—'}×${selectedEq.faultParams?.widthKm||'—'} km`],
-                ['Dirección max. radiación',`${dipDirection(selectedEq.faultParams?.strike||0)}°`],
+                ['Dirección max. radiación',`${(dipDirection(selectedEq.faultParams?.strike||0)+180)%360}°`],
                 ['Fuente',selectedEq.source],
               ].map(([k,v])=>(
                 <div key={k} style={{display:'flex',justifyContent:'space-between',fontSize:9,padding:'3px 0',borderBottom:'1px solid rgba(212,175,55,0.06)',fontFamily:F}}>

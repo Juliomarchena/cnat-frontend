@@ -5,6 +5,19 @@
 
 ---
 
+## [v3.5.0] — 22/12/2026 · Sirena de sismos fuertes
+
+### Agregado
+- `AlertaSismo.jsx`, `sirena.js` y `criterioSirena.js` (v1.0) — sirena de 10 segundos, aviso rojo y el mapa vuela al lugar, que parpadea. Límites: 5.5 en el Perú, 7 en el Pacífico y 7.5 en cualquier parte. Una vez por sismo, aunque lo informen dos fuentes.
+- Campanita en el encabezado: muestra si el navegador permite el sonido y prueba la sirena.
+
+### Corregido
+- El sonido no se reactivaba cuando el navegador lo bloqueaba. Los sismos del IGP nunca activaban la alarma.
+- TSUNAMI: SIMULAR sin sismo elegido inicia la demostración marcada; antes el mapa quedaba negro.
+- TSUNAMI: la flecha y el frente principal de la ola van hacia el océano; antes apuntaban al continente. Tiempos y alturas no cambian.
+
+---
+
 ## [v3.4.0] — 22/12/2026 · Mapa de oleaje, botón PERÚ y marca
 
 ### Agregado
