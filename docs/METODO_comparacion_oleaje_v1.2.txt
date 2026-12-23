@@ -7,9 +7,9 @@ Se mide COINCIDENCIA, no acierto. Saber quién acertó exige olas medidas (boyas
 FUENTES
 - DHN: texto de los avisos especiales de oleaje (tabla dhn_avisos), leído con fasesOleaje.js.
 - WW3: WAVEWATCH III de la Universidad de Hawái (PacIOOS), con vientos GFS de la NOAA; 0.5°, desde 2017. Serie «mejor pronóstico».
-- MFWAM: modelo de Météo-France que distribuye Copernicus Marine; 0.08°, desde octubre de 2021. 
+- MFWAM: modelo de Météo-France que distribuye Copernicus Marine; 0.083°.
   v1.2: se lee directo de Copernicus Marine (producto GLOBAL_ANALYSISFORECAST_WAV_001_027, DOI 10.48670/moi-00017), con archivo desde el 01/11/2022.
-  Las cifras de abajo son de la primera carga, leída por Open-Meteo; NO se han recalculado con la fuente directa.
+  La primera carga (v1.1) se leyó por Open-Meteo; ya no se usa ni se muestra.
 
 REGLAS
 1. Variable: altura significativa total. Punto: el centro de la celda de WW3 que CNAT ya usa por puerto, el mismo para los dos modelos.
@@ -32,14 +32,15 @@ REGLA 9 (añadida). El archivo de WAVEWATCH III trae reinicios en los que el mod
 CAMBIOS DE LA v1.2 EN MFWAM. Punto: la celda de mar más cercana, a no más de 0.15°. Horas 0, 3, 6… UTC, tal como las publica Copernicus (Open-Meteo interpola a cada hora).
    Se guarda además el período del pico (VTPK), solo informativo: no interviene en el nivel.
 
-RESULTADOS DE LA PRIMERA CARGA, MFWAM por Open-Meteo (avisos de oleaje con fechas, del 29/11/2025 al 22/12/2026; tramos de 6 horas y zona; empieza en 1.15 veces lo normal)
+RESULTADOS (avisos de oleaje con fechas, del 29/11/2025 al 22/12/2026; tramos de 6 horas y zona; empieza en 1.15 veces lo normal)
                                   tramos  avisos  mismo nivel  a un nivel  modelo debajo  modelo encima  kappa
    WW3 con la regla 9               2128      39       25.4 %      64.3 %         74.2 %          0.4 %   0.23
    WW3 sin la regla 9               2712      48       25.8 %      61.1 %         73.2 %          1.0 %   0.21
-   MFWAM                            2712      48       26.2 %      63.3 %         72.9 %          0.9 %   0.25
-   Mismo nivel si «ligero» empieza en 1.05: WW3 35.8 %, MFWAM 36.3 %. En 1.25: WW3 20.1 %, MFWAM 20.9 %.
-   WW3 y MFWAM entre sí: mismo nivel en el 87.8 % de los tramos comunes (con la regla 9).
+   MFWAM directo de Copernicus      2712      48       27.9 %      61.9 %         71.3 %          0.8 %   0.26
+   MFWAM por Open-Meteo (v1.1)      2712      48       26.2 %      63.3 %         72.9 %          0.9 %   0.25
+   Mismo nivel si «ligero» empieza en 1.05: WW3 35.8 %, MFWAM directo 38.3 %. En 1.25: WW3 20.1 %, MFWAM directo 21.5 %.
+   WW3 y MFWAM directo entre sí: mismo nivel en el 85.9 % de los tramos comunes (con la regla 9).
 LECTURA. Los dos modelos se parecen entre sí y suelen quedar por debajo del nivel del aviso. No se sabe con esto quién estuvo más cerca del mar real:
    el aviso puede contar los momentos más altos y el período largo, que la altura promedio no refleja; o puede ser prudente. Lo resuelven las olas medidas.
    Los tramos seguidos no son independientes: el número de tramos no equivale a ese número de casos.
-Los datos cargados a mano el 22/12/2026 (origen carga_inicial) guardan la razón truncada a 0.05, que no cambia ningún nivel.
+Los datos de WW3 cargados a mano el 22/12/2026 (origen carga_inicial) guardan la razón truncada a 0.05, que no cambia ningún nivel.

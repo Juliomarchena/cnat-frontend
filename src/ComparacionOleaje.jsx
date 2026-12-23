@@ -4,7 +4,7 @@ import { cruzar, resumir, nivelesDHN, nivelDeRazon, DESDE_LIGERO } from './escal
 import { NIVELES } from './GraficoOleaje';
 
 /**
- * ComparacionOleaje.jsx — v1.1
+ * ComparacionOleaje.jsx — v1.2
  * En OLEAJE: el aviso de la Marina (DHN) frente a los modelos WAVEWATCH III y MFWAM (Copernicus Marine). MICROHELP © 2026
  * MFWAM se muestra solo si viene directo de Copernicus Marine (modelo «mfwam_cmems»), nunca lo leído por Open-Meteo.
  * Mide si coinciden, no quién acertó: ninguna de las tres series es una ola medida.
@@ -49,7 +49,7 @@ export default function ComparacionOleaje() {
     return { pares, dhn:nivelesDHN(d.avisos), idx, per, avisos:d.avisos.filter(a => con.has(a.numero)).reverse(), modelos:MODELOS.filter(([m]) => pares.some(p => p.modelo === m)) };
   }, [d]);
 
-  const caja = { background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, padding:16, marginBottom:18 };
+  const caja = { background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:8, padding:'12px 16px', marginBottom:18 };
   const titulo = <div style={{ fontSize:14, color:'#38bdf8', fontWeight:700, fontFamily:"'Orbitron'" }}>¿COINCIDEN LA MARINA Y LOS MODELOS DE OLAS?</div>;
   if (error || !c?.pares.length) return <div data-comparacion="vacia" style={caja}>{titulo}<div style={{ fontSize:13, color:'#94a3b8', marginTop:8 }}>{error ? `No se pudo leer la comparación: ${error}` : d ? 'Todavía no hay datos de los modelos para comparar.' : 'Leyendo los avisos y los modelos…'}</div></div>;
 
@@ -68,36 +68,30 @@ export default function ComparacionOleaje() {
 
   return (
     <div data-comparacion="oleaje" style={caja}>
-      {titulo}
-      <div style={{ fontSize:13, color:'#cbd5e1', margin:'6px 0 12px', lineHeight:1.6 }}>
-        La Marina anuncia el oleaje con días de anticipación. Aquí se compara, cada 6 horas, el nivel que anunció con el que calculan los modelos.
-        <b style={{ color:'#fbbf24' }}> Coincidir no es acertar:</b> ninguna de estas series es una ola medida.
+      <div style={{ display:'flex', gap:'6px 16px', flexWrap:'wrap', alignItems:'center', marginBottom:10 }}>
+        {titulo}
+        <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>{['todas', ...ZONAS].map(z => <button key={z} onClick={() => setZona(z)} style={chip(zona === z)}>{z === 'todas' ? 'Todo' : z[0].toUpperCase() + z.slice(1)}</button>)}</div>
       </div>
+      {c.modelos.map(([m, n, q]) => {
+        const r = resumir(sub.filter(p => p.modelo === m)); if (!r) return null;
+        const v = { igual:r.igual, cerca:r.cerca, lejos:1 - r.igual - r.cerca };
+        return (
+          <div key={m} data-modelo={m} title={`${n} (${q}): ${r.n.toLocaleString('es-PE')} tramos de 6 horas; más alto que la Marina: ${pct(r.mayor)}; kappa ${r.kappa == null ? 'sin dato' : r.kappa.toFixed(2)}`}
+            style={{ display:'flex', flexWrap:'wrap', gap:'2px 12px', alignItems:'center', marginBottom:6, fontSize:13, color:'#e2e8f0' }}>
+            <b style={{ width:130 }}>{n}</b>
+            <div style={{ flex:'1 1 260px', display:'flex', gap:2, height:22 }}>{PARTES.map(([k, t, col]) => v[k] > 0.004 && <div key={k} title={`${t}: ${pct(v[k])}`} style={{ flex:v[k], background:col, borderRadius:4, display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, color:k === 'lejos' ? '#fff' : '#050b18', overflow:'hidden' }}>{v[k] > 0.07 && pct(v[k])}</div>)}</div>
+            <span style={{ width:225, color:'#cbd5e1' }}>más bajo que la Marina: <b>{pct(r.menor)}</b></span>
+          </div>
+        );
+      })}
+      <div style={{ display:'flex', flexWrap:'wrap', gap:'4px 16px', margin:'8px 0', fontSize:12, color:'#cbd5e1' }}>{PARTES.map(([k, t, col]) => <span key={k} style={{ display:'inline-flex', gap:6, alignItems:'center' }}><i style={{ width:12, height:12, borderRadius:3, background:col }}/>{t}</span>)}
+        <span><b style={{ color:'#fbbf24' }}>Coincidir no es acertar:</b> nada de esto es una ola medida.</span></div>
+      {c.modelos.some(([m]) => m === 'mfwam_cmems') && <div data-credito="copernicus" style={{ fontSize:12, color:'#cbd5e1', marginBottom:8 }}>Generated using E.U. Copernicus Marine Service Information; <a href="https://doi.org/10.48670/moi-00017" target="_blank" rel="noopener noreferrer" style={{ color:'#38bdf8' }}>https://doi.org/10.48670/moi-00017</a></div>}
 
-      <div style={{ display:'flex', gap:8, flexWrap:'wrap', marginBottom:10 }}>{['todas', ...ZONAS].map(z => <button key={z} onClick={() => setZona(z)} style={chip(zona === z)}>{z === 'todas' ? 'Todo el litoral' : `Litoral ${z}`}</button>)}</div>
-      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(380px,1fr))', gap:14 }}>
-        {c.modelos.map(([m, n, q]) => {
-          const r = resumir(sub.filter(p => p.modelo === m)); if (!r) return null;
-          const v = { igual:r.igual, cerca:r.cerca, lejos:1 - r.igual - r.cerca };
-          return (
-            <div key={m} data-modelo={m} style={{ background:'#0d1a2e', border:'1px solid #1e3a5f', borderRadius:8, padding:12 }}>
-              <div style={{ fontSize:14, color:'#e2e8f0' }}><b>Marina y {n}</b> <span style={{ color:'#94a3b8', fontSize:12 }}>{q}</span></div>
-              <div style={{ display:'flex', gap:2, height:26, margin:'8px 0' }}>{PARTES.map(([k, t, col]) => v[k] > 0.004 && <div key={k} title={`${t}: ${pct(v[k])}`} style={{ flex:v[k], background:col, borderRadius:4, display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, fontWeight:700, color:k === 'lejos' ? '#fff' : '#050b18', overflow:'hidden' }}>{v[k] > 0.07 && pct(v[k])}</div>)}</div>
-              <div style={{ fontSize:13, color:'#cbd5e1', lineHeight:1.6 }}>
-                El modelo quedó <b>por debajo</b> de la Marina el {pct(r.menor)} de las veces; <b>por encima</b>, {r.mayor >= 0.01 && "el "}{pct(r.mayor)}.
-                <span style={{ color:'#94a3b8' }}> {r.n.toLocaleString('es-PE')} tramos de 6 horas{r.kappa != null && ` · concordancia corregida por azar (kappa): ${r.kappa.toFixed(2)}, donde 0 es lo que daría el azar y 1 es igualdad total`}.</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div style={{ display:'flex', flexWrap:'wrap', gap:'4px 16px', margin:'8px 0 16px', fontSize:12, color:'#cbd5e1' }}>{PARTES.map(([k, t, col]) => <span key={k} style={{ display:'inline-flex', gap:6, alignItems:'center' }}><i style={{ width:12, height:12, borderRadius:3, background:col }}/>{t}</span>)}</div>
-      {entreSi != null && <div data-entre-modelos style={{ fontSize:13, color:'#cbd5e1', margin:'-8px 0 16px' }}>Entre ellos, los dos modelos dan el mismo nivel el <b>{pct(entreSi)}</b> de las veces.</div>}
-
-      {c.modelos.some(([m]) => m === 'mfwam_cmems') && <div data-credito="copernicus" style={{ fontSize:13, color:'#cbd5e1', margin:'0 0 16px' }}>Generated using E.U. Copernicus Marine Service Information; <a href="https://doi.org/10.48670/moi-00017" target="_blank" rel="noopener noreferrer" style={{ color:'#38bdf8' }}>https://doi.org/10.48670/moi-00017</a></div>}
-
-      <div style={{ display:'flex', gap:10, alignItems:'center', flexWrap:'wrap', marginBottom:8 }}>
-        <label style={{ fontSize:13, color:'#fbbf24', fontWeight:700 }}>Ver un aviso:{' '}
+      <details data-detalle="avisos" style={{ marginBottom:6 }}>
+      <summary style={{ cursor:'pointer', color:'#38bdf8', fontSize:13 }}>Ver aviso por aviso</summary>
+      <div style={{ display:'flex', gap:10, alignItems:'center', flexWrap:'wrap', margin:'8px 0' }}>
+        <label style={{ fontSize:13, color:'#fbbf24', fontWeight:700 }}>Aviso:{' '}
           <select value={a.numero} onChange={e => setSel(e.target.value)} style={{ background:'#0d1a2e', color:'#e2e8f0', border:'1px solid #38bdf8', borderRadius:4, padding:'5px 8px', fontSize:13, fontFamily:'inherit' }}>
             {c.avisos.map(x => <option key={x.numero} value={x.numero}>N.° {x.numero} · {f(x.valido_desde, { day:'numeric', month:'short' })} al {f(x.valido_hasta, { day:'numeric', month:'short', year:'numeric' })}</option>)}
           </select></label>
@@ -105,7 +99,7 @@ export default function ComparacionOleaje() {
       <div style={{ overflowX:'auto' }}>
         <div style={{ minWidth:640 }}>
           <div style={{ display:'grid', gridTemplateColumns:`170px repeat(${dias.length},1fr)`, fontSize:12, color:'#e2e8f0', fontWeight:700 }}><span/>{dias.map(x => <span key={x} style={{ textAlign:'center', borderLeft:'1px solid #1e3a5f' }}>{f(x, { weekday:'short', day:'numeric' })}</span>)}</div>
-          {ZONAS.map(z => (
+          {ZONAS.filter(z => zona === 'todas' || z === zona).map(z => (
             <div key={z} style={{ marginTop:8 }}>
               {[['dhn', 'Marina'], ...c.modelos].map(([k, n]) => (
                 <div key={k} style={{ display:'grid', gridTemplateColumns:'170px 1fr', alignItems:'center', marginBottom:2 }}>
@@ -119,13 +113,13 @@ export default function ComparacionOleaje() {
         </div>
       </div>
       <div style={{ display:'flex', flexWrap:'wrap', gap:'4px 16px', marginTop:10, fontSize:12, color:'#cbd5e1' }}>{NIVELES.map(v => <span key={v.n} style={{ display:'inline-flex', gap:6, alignItems:'center' }}><i style={{ width:12, height:12, borderRadius:3, background:v.c }}/>{v.n}</span>)}</div>
-      <details style={{ marginTop:10, fontSize:12, color:'#94a3b8', lineHeight:1.7 }}>
-        <summary style={{ cursor:'pointer', color:'#38bdf8' }}>Cómo se hace la comparación</summary>
-        La altura de cada modelo se divide entre lo normal del mismo puerto y mes (promedio de 2022 a 2025; en MFWAM, de 2023 a 2025, porque su archivo empieza en noviembre de 2022) y se pasa a la escala de la Marina: ligero hasta 1.5 veces lo normal, moderado hasta 2, fuerte hasta 3 y muy fuerte más de 3.
-        La Marina no publica desde cuánto empieza «ligero»; aquí se usa {DESDE_LIGERO} veces lo normal. La zona toma el valor del medio de sus puertos.
-        La altura no refleja la duración de la ola: una ola baja y muy larga golpea más de lo que su altura indica, y ahí los modelos pueden parecer más bajos que el aviso.
-        El archivo de WAVEWATCH III tiene reinicios en los que el modelo arranca con el mar en calma; ese dato y los 14 días siguientes no se usan y aparecen con borde punteado.
-        Fuentes: DHN; WAVEWATCH III (PacIOOS, Universidad de Hawái, con vientos de la NOAA); MFWAM (Météo-France, producto GLOBAL_ANALYSISFORECAST_WAV_001_027 de Copernicus Marine).
+      </details>
+      <details style={{ fontSize:12, color:'#94a3b8', lineHeight:1.7 }}>
+        <summary style={{ cursor:'pointer', color:'#38bdf8' }}>Cómo se compara</summary>
+        Cada 6 horas, la altura del modelo se divide entre lo normal del puerto y del mes, y se pasa a la escala de la Marina: ligero desde {DESDE_LIGERO} veces lo normal (corte nuestro: la Marina no lo publica), moderado desde 1.5, fuerte desde 2 y muy fuerte más de 3.
+        Una ola baja y muy larga golpea más de lo que dice su altura: ahí el modelo puede parecer bajo.
+        {entreSi != null && <span data-entre-modelos> Los dos modelos coinciden entre sí el {pct(entreSi)} de las veces.</span>}
+        {' '}Borde punteado: sin dato. Fuentes: DHN; WAVEWATCH III (NOAA y Universidad de Hawái); MFWAM (Météo-France, por Copernicus Marine).
       </details>
     </div>
   );
