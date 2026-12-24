@@ -9,6 +9,7 @@
 - OLEAJE: recuadro «¿Podría salirse el mar?» en la franja de OceanWatch, con los puertos, los días y las horas en que la marea alta coincide con la ola larga (`EstimacionOleaje.jsx` v2.2).
 - La franja pasa a semáforo: verde cuando no pasa nada, amarillo y rojo; cada parte lleva su leyenda.
 - Un solo cuadro a la vista: tres líneas en el tiempo (norte, centro y sur), hora por hora, que cambian de color al cruzar cada límite, y debajo el cuadro por puerto con día y hora. Lo demás pasa a «Ver el detalle».
+- El pronóstico de OceanWatch pasa debajo del aviso de la Marina y de la tabla de la NOAA (`PanelOlas.jsx` v1.3).
 - No enciende la sirena ni manda avisos.
 
 ## [v3.9.1] — 23/12/2026 · La ola larga y su efecto en la costa
