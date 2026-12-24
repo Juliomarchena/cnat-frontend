@@ -22,8 +22,8 @@ const TRAMOS = ['madrugada', 'mañana', 'tarde', 'noche'];
 const dia = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', ...o });
 const fechaCorta = s => dia(Date.parse(`${s}T00:00:00Z`), { day:'numeric', month:'long', year:'numeric' });
 // Semáforo de la franja: verde cuando no pasa nada; los demás colores de la ola son los del aviso de la Marina
-const VERDE = '#15803d', AMARILLO = '#fde047', ROJO = '#dc2626';
-const NIVELES = NIVELES_MARINA.map((x, i) => (i ? x : { ...x, c:VERDE }));
+const VERDE = '#4ade80', AMARILLO = '#ffd600', ROJO = '#ff2424';
+const NIVELES = NIVELES_MARINA.map((x, i) => ({ ...x, c:[VERDE, AMARILLO, x.c, ROJO][i] || x.c }));
 const COSTA = [{ n:'Habitual', c:VERDE }, { n:'Agitado', c:AMARILLO }, { n:'Muy agitado', c:ROJO }];
 const Leyenda = ({ v }) => <span data-leyenda style={{ display:'inline-flex', flexWrap:'wrap', gap:'2px 12px', fontSize:12, color:'#e2e8f0' }}>
   {v.map(([c, t]) => <span key={t} style={{ whiteSpace:'nowrap' }}><i style={{ display:'inline-block', width:12, height:12, borderRadius:3, background:c, marginRight:5, verticalAlign:-1 }}/>{t}</span>)}</span>;
@@ -33,6 +33,39 @@ const SALIDA = [{ n:'No se espera', c:VERDE }, { n:'Podría salirse', c:AMARILLO
 const DE_NORTE_A_SUR = ['paita', 'salav', 'chimb', 'chan', 'call', 'pisco', 'sjuan', 'mata'];      // Lobos de Afuera es una isla sin población
 const h12 = h => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 const rango = (a, b) => (a === b ? h12(a) : (a < 12) === (b < 12) ? `${a % 12 || 12} a ${h12(b)}` : `${h12(a)} a ${h12(b)}`);
+// Las tres zonas de la Marina: el centro va desde el sur de Salaverry hasta San Juan de Marcona
+const ZONA_DE = { NORTE:['paita', 'salav'], CENTRO:['chimb', 'chan', 'call', 'pisco', 'sjuan'], SUR:['mata'] };
+const LIM = [0.45, 0.55], TOPE = 0.75;         // los mismos límites de desborde.py
+
+/** Una barra por día: qué tan cerca está el mar de salirse en el puerto más expuesto de la zona. La hora va escrita sobre la barra. */
+function BarrasZona({ zona, datos, inicio, hoyD, viene }) {
+  const X0 = 74, W = 440, Y0 = 208, ALTO = [66, 46, 54], n = datos.length, paso = (W - X0 - 6) / n, an = Math.min(44, paso * .7);
+  // Las tres franjas ocupan un alto parecido, para que se vea el paso de una a otra; en rojo la barra siempre asoma
+  const CORTE = [0, ...LIM, TOPE];
+  const y = v => Y0 - ALTO.reduce((t, a, i) => t + a * Math.max(0, Math.min(1, (v - CORTE[i]) / (CORTE[i + 1] - CORTE[i]))), 0);
+  const tramo = (v, a, b, c) => v > a && <rect y={y(Math.min(v, b))} height={y(a) - y(Math.min(v, b))} width={an} fill={c}/>;
+  return (
+    <div data-zona-salida={zona}>
+      <div style={{ fontSize:14, fontWeight:700, color:'#e2e8f0', textAlign:'center' }}>{zona}</div>
+      <svg viewBox={`0 11 ${W} 233`} style={{ width:'100%', display:'block' }} role="img" aria-label={`Peligro de que el mar se salga en la zona ${zona.toLowerCase()}, por día`} fontFamily="inherit">
+        {[[0, LIM[0], 'Tranquilo', VERDE], [LIM[0], LIM[1], 'Podría', AMARILLO], [LIM[1], TOPE, 'Probable', '#ff6b6b']].map(([a, b, t, c]) => <g key={t}>
+          <rect x={X0} y={y(b)} width={W - X0} height={y(a) - y(b)} fill={c} opacity=".1"/>
+          <text x={X0 - 6} y={(y(a) + y(b)) / 2 + 4} textAnchor="end" fontSize="12" fontWeight="700" fill={c}>{t}</text></g>)}
+        {LIM.map((l, i) => <line key={l} x1={X0} x2={W} y1={y(l)} y2={y(l)} stroke={i ? ROJO : AMARILLO} strokeWidth="1.5" strokeDasharray="6 4"/>)}
+        {datos.map((m, d) => { const x = X0 + 6 + paso * d + (paso - an) / 2, cx = x + an / 2, v = m && m.c[1] > 0, alto = m && (v ? Math.max(m.c[0], LIM[m.c[1] - 1] + [0.02, 0.04][m.c[1] - 1]) : m.c[0]), ya = v && !viene(m.c, d), t = inicio + d * DIA; return (
+          <g key={d}>
+            {m && <g transform={`translate(${x} 0)`} opacity={ya ? .45 : 1}>
+              <title>{`${PUERTO[m.p]}: ${SALIDA[m.c[1]].n.toLowerCase()}. Marea alta a las ${h12(m.c[2])}`}</title>
+              {tramo(alto, 0, LIM[0], VERDE)}{tramo(alto, LIM[0], LIM[1], AMARILLO)}{tramo(alto, LIM[1], TOPE, ROJO)}</g>}
+            {v && <text x={cx} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#fff" stroke="#0a1628" strokeWidth="4" paintOrder="stroke" opacity={ya ? .7 : 1}>
+              <tspan x={cx} y={y(alto) - 19}>{m.c[3] % 12 || 12}{m.c[4] > m.c[3] && ` a ${m.c[4] % 12 || 12}`}</tspan><tspan x={cx} y={y(alto) - 6}>{ya ? 'ya pasó' : m.c[4] < 12 ? 'a. m.' : 'p. m.'}</tspan></text>}
+            <text x={cx} y={Y0 + 16} textAnchor="middle" fontSize="12.5" fontWeight="700" fill={d === hoyD ? '#38bdf8' : '#e2e8f0'}>{dia(t, { weekday:'short' }).replace('.', '')} {dia(t, { day:'numeric' })}</text>
+            {v && <text x={cx} y={Y0 + 32} textAnchor="middle" fontSize="12" fill="#cbd5e1">{PUERTO[m.p]}</text>}
+          </g>); })}
+        <line x1={X0} x2={W} y1={Y0} y2={Y0} stroke="#64748b"/>
+      </svg>
+    </div>);
+}
 const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
 
 export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() }) {
@@ -83,6 +116,17 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
             ? `${cuandoSale} ${sale.v === 2 ? 'es probable' : 'podría pasar'} en ${donde.length > 1 ? `${donde.slice(0, -1).join(', ')} y en ${donde[donde.length - 1]}` : donde[0]}.`
             : 'No se espera en ningún puerto en los próximos 5 días.'}</span>
         </div>
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(300px,1fr))', gap:'10px 18px', marginTop:8 }}>
+          {Object.entries(ZONA_DE).map(([z, ps]) => <BarrasZona key={z} zona={z} inicio={inicio} hoyD={hoyD} viene={viene}
+            datos={Array.from({ length:dias }, (_, d) => ps.map(p => ({ p, c:e.desborde[p]?.[d] })).filter(m => m.c).reduce((a, b) => (a && a.c[0] >= b.c[0] ? a : b), null))}/>)}
+        </div>
+        <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
+          Cada barra es el puerto más expuesto de la zona ese día, y encima va la hora. Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
+      </div>}
+      {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
+      <details data-detalle open={!e.desborde}>
+      <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Ver el detalle: puerto por puerto, altura de la ola y agitación del agua</summary>
+      {salidas.length > 0 && <div style={{ margin:'8px 0 12px' }}><b style={{ color:'#e2e8f0', fontSize:13 }}>¿PODRÍA SALIRSE EL MAR? PUERTO POR PUERTO</b>
         {salidas.length > 0 && <div style={{ display:'grid', gridTemplateColumns:`minmax(78px,max-content) repeat(${dias},minmax(0,1fr))`, gap:3, marginTop:7, alignItems:'center' }}>
           <div/>
           {Array.from({ length:dias }, (_, d) => <div key={d} style={{ textAlign:'center', fontSize:12, fontWeight:700, color:d === hoyD ? '#38bdf8' : '#cbd5e1' }}>{dia(inicio + d * DIA, { weekday:'short' }).replace('.', '')} {dia(inicio + d * DIA, { day:'numeric' })}</div>)}
@@ -90,17 +134,11 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
             <div style={{ fontSize:13, fontWeight:700, color:'#e2e8f0', paddingRight:8 }}>{PUERTO[p]}<span className="ow-est-x">{(LUGAR[p] || '').slice(PUERTO[p].length)}</span></div>
             {f.map((c, d) => { const v = c && c[1] > 0, paso = v && !viene(c, d); return (
               <div key={d} title={c ? `${SALIDA[c[1]].n}. Marea alta a las ${h12(c[2])}: ${c[5] >= 0 ? `${c[5]} cm sobre` : `${-c[5]} cm bajo`} su máximo habitual` : 'Sin dato'}
-                style={{ textAlign:'center', fontSize:12, fontWeight:700, borderRadius:4, padding:'4px 2px', minHeight:16, background:c ? SALIDA[c[1]].c : 'transparent', color:c?.[1] === 1 ? '#1c0d02' : '#fff', opacity:paso ? .5 : 1 }}>
+                style={{ textAlign:'center', fontSize:12, fontWeight:700, borderRadius:4, padding:'4px 2px', minHeight:16, background:c ? SALIDA[c[1]].c : 'transparent', color:c?.[1] === 2 ? '#fff' : '#04210f', opacity:paso ? .5 : 1 }}>
                 {v ? <><span className="ow-est-x">{rango(c[3], c[4])}</span><span className="ow-est-m">{c[3] % 12 || 12}{c[4] > c[3] && `-${c[4] % 12 || 12}`}<br/>{c[4] < 12 ? 'a. m.' : 'p. m.'}</span>{paso && <span className="ow-est-x" style={{ fontWeight:400 }}> · ya pasó</span>}</> : c ? 'no' : 'sin dato'}</div>); })}
           </React.Fragment>)}
         </div>}
-        {salidas.length > 0 && <div style={{ marginTop:7 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div>}
-        <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
-          Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
-      </div>}
-      {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
-      <details data-detalle open={!e.desborde}>
-      <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Ver el detalle: altura de la ola y agitación del agua</summary>
+      <div style={{ marginTop:6 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div></div>}
       <div style={{ margin:'8px 0 6px' }}><b style={{ color:'#e2e8f0', fontSize:13, marginRight:14 }}>ALTURA DE LA OLA MAR AFUERA</b>
 {max && <span data-frase style={{ fontSize:13, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}</div>
       <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
