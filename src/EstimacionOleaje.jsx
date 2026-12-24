@@ -72,11 +72,10 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
       <style>{'.ow-est-m{display:none}@media(max-width:760px){.ow-est-x{display:none}.ow-est-m{display:inline;font-size:10px;letter-spacing:-.3px;white-space:nowrap}}'}</style>
       <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:8 }}>
         <b style={{ color:'#e2e8f0', fontSize:14, fontFamily:"'Orbitron'" }}>PRONÓSTICO DE OCEANWATCH · 5 DÍAS</b>
-        {max && <span data-frase style={{ fontSize:14, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}
         {!zonasM.length && <span style={{ marginLeft:'auto', fontSize:13, color:'#cbd5e1' }}>No reemplaza el aviso de la Marina</span>}
       </div>
       {zonasM.length > 0 && <div data-manda role="note" style={{ border:'1px solid #f59e0b', borderRadius:6, padding:'6px 12px', marginBottom:8, fontSize:14, color:'#fde68a' }}>
-        <b>Sigue el aviso de la Marina.</b> Para {zonasM.length === 3 ? 'todo el litoral' : `el ${zonasM.join(' y el ')}`} avisa oleaje más fuerte que este pronóstico, que estima la ola mar afuera y no su efecto en la playa.</div>}
+        <b>Sigue el aviso de la Marina.</b> Para {zonasM.length === 3 ? 'todo el litoral' : `el ${zonasM.join(' y el ')}`} avisa oleaje más fuerte que el que OceanWatch calcula mar afuera.</div>}
       {e.desborde && <div data-salida style={{ border:`1px solid ${SALIDA[sale ? sale.v : 0].c}`, borderRadius:6, padding:'8px 12px', marginBottom:10 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline' }}>
           <b style={{ color:'#e2e8f0', fontSize:14 }}>¿PODRÍA SALIRSE EL MAR?</b>
@@ -99,6 +98,11 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
         <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
           Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
       </div>}
+      {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
+      <details data-detalle open={!e.desborde}>
+      <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Ver el detalle: altura de la ola y agitación del agua</summary>
+      <div style={{ margin:'8px 0 6px' }}><b style={{ color:'#e2e8f0', fontSize:13, marginRight:14 }}>ALTURA DE LA OLA MAR AFUERA</b>
+{max && <span data-frase style={{ fontSize:13, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}</div>
       <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
         <div/>
         <div style={{ display:'grid', gridTemplateColumns:`repeat(${dias},1fr)` }}>
@@ -148,6 +152,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
         <span style={{ color:'#94a3b8' }}>Pronóstico de la NOAA corregido con {Number(e.pares).toLocaleString('es-PE')} mediciones de satélite (Copernicus), hasta el {fechaCorta(e.hasta)}.
           {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>
+      </details>
     </section>
   );
 }
