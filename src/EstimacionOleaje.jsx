@@ -1,5 +1,5 @@
 import React from 'react';
-import { NIVELES } from './GraficoOleaje';
+import { NIVELES as NIVELES_MARINA } from './GraficoOleaje';
 import { diasDelAviso, fasesDeZona } from './fasesOleaje';
 
 /**
@@ -21,10 +21,16 @@ const DIA = 86400000, TRAMO = 6 * 3600000;
 const TRAMOS = ['madrugada', 'mañana', 'tarde', 'noche'];
 const dia = (t, o) => new Date(t).toLocaleDateString('es-PE', { timeZone:'UTC', ...o });
 const fechaCorta = s => dia(Date.parse(`${s}T00:00:00Z`), { day:'numeric', month:'long', year:'numeric' });
-const COSTA = [{ n:'Habitual', c:'#1e3a5f', t:'#cbd5e1' }, { n:'Agitado', c:'#fb923c', t:'#1c0d02' }, { n:'Muy agitado', c:'#dc2626', t:'#fff' }];
+// Semáforo de la franja: verde cuando no pasa nada; los demás colores de la ola son los del aviso de la Marina
+const VERDE = '#15803d', AMARILLO = '#fde047', ROJO = '#dc2626';
+const NIVELES = NIVELES_MARINA.map((x, i) => (i ? x : { ...x, c:VERDE }));
+const COSTA = [{ n:'Habitual', c:VERDE }, { n:'Agitado', c:AMARILLO }, { n:'Muy agitado', c:ROJO }];
+const Leyenda = ({ v }) => <span data-leyenda style={{ display:'inline-flex', flexWrap:'wrap', gap:'2px 12px', fontSize:12, color:'#e2e8f0' }}>
+  {v.map(([c, t]) => <span key={t} style={{ whiteSpace:'nowrap' }}><i style={{ display:'inline-block', width:12, height:12, borderRadius:3, background:c, marginRight:5, verticalAlign:-1 }}/>{t}</span>)}</span>;
 const PUERTO = { paita:'Paita', lobos:'Lobos de Afuera', salav:'Salaverry', chimb:'Chimbote', chan:'Chancay', call:'Callao', pisco:'Pisco', sjuan:'San Juan', mata:'Matarani' };
 const LUGAR = { pisco:'Pisco y San Andrés', paita:'Paita y Colán', call:'Callao y La Punta' };
-const SALIDA = [{ n:'No se espera', c:'#1e3a5f' }, { n:'Podría salirse', c:'#fb923c' }, { n:'Es probable', c:'#dc2626' }];
+const SALIDA = [{ n:'No se espera', c:VERDE }, { n:'Podría salirse', c:AMARILLO }, { n:'Es probable', c:ROJO }];
+const DE_NORTE_A_SUR = ['paita', 'salav', 'chimb', 'chan', 'call', 'pisco', 'sjuan', 'mata'];      // Lobos de Afuera es una isla sin población
 const h12 = h => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 const rango = (a, b) => (a === b ? h12(a) : (a < 12) === (b < 12) ? `${a % 12 || 12} a ${h12(b)}` : `${h12(a)} a ${h12(b)}`);
 const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
@@ -54,13 +60,16 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
   // Puertos donde el mar podría salirse, de ahora en adelante; hoy cuenta mientras no haya pasado la hora
   const hoyD = Math.floor(pos / 4), horaL = pos * 6 - hoyD * 24;
   const viene = (c, d) => c && c[1] > 0 && (d > hoyD || (d === hoyD && c[4] + 1 > horaL));
-  const salidas = Object.entries(e.desborde || {}).filter(([, f]) => f.some((c, d) => c && c[1] > 0 && d >= hoyD));
+  const salidas = DE_NORTE_A_SUR.map(p => [p, e.desborde?.[p] || []]).filter(([, f]) => f.some((c, d) => c && c[1] > 0 && d >= hoyD));
+  // La frase dice primero lo más grave y, dentro de eso, el día más próximo
   let sale = null;
-  salidas.forEach(([p, f]) => f.forEach((c, d) => { if (viene(c, d) && (!sale || c[0] > sale.c[0])) sale = { p, d, c }; }));
+  salidas.forEach(([, f]) => f.forEach((c, d) => { if (viene(c, d) && (!sale || c[1] > sale.v || (c[1] === sale.v && d < sale.d))) sale = { v:c[1], d }; }));
+  const donde = sale ? salidas.filter(([, f]) => viene(f[sale.d], sale.d) && f[sale.d][1] === sale.v).map(([p, f]) => `${LUGAR[p] || PUERTO[p]} (${rango(f[sale.d][3], f[sale.d][4])})`) : [];
+  const cuandoSale = sale && (sale.d === hoyD ? 'Hoy' : sale.d === hoyD + 1 ? 'Mañana' : `El ${dia(inicio + sale.d * DIA, { weekday:'long' })}`);
   const s = e.medidas?.semana;
   return (
     <section data-estimacion style={{ border:'1px solid #475569', borderRadius:8, background:'#0a1628', padding:'10px 16px 12px', marginBottom:14 }}>
-      <style>{'@media(max-width:760px){.ow-est-x{display:none}}'}</style>
+      <style>{'.ow-est-m{display:none}@media(max-width:760px){.ow-est-x{display:none}.ow-est-m{display:inline;font-size:10px;letter-spacing:-.3px;white-space:nowrap}}'}</style>
       <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:8 }}>
         <b style={{ color:'#e2e8f0', fontSize:14, fontFamily:"'Orbitron'" }}>PRONÓSTICO DE OCEANWATCH · 5 DÍAS</b>
         {max && <span data-frase style={{ fontSize:14, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}
@@ -68,26 +77,27 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
       </div>
       {zonasM.length > 0 && <div data-manda role="note" style={{ border:'1px solid #f59e0b', borderRadius:6, padding:'6px 12px', marginBottom:8, fontSize:14, color:'#fde68a' }}>
         <b>Sigue el aviso de la Marina.</b> Para {zonasM.length === 3 ? 'todo el litoral' : `el ${zonasM.join(' y el ')}`} avisa oleaje más fuerte que este pronóstico, que estima la ola mar afuera y no su efecto en la playa.</div>}
-      {e.desborde && <div data-salida style={{ border:`1px solid ${sale ? SALIDA[sale.c[1]].c : '#1e3a5f'}`, borderRadius:6, padding:'8px 12px', marginBottom:10 }}>
+      {e.desborde && <div data-salida style={{ border:`1px solid ${SALIDA[sale ? sale.v : 0].c}`, borderRadius:6, padding:'8px 12px', marginBottom:10 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline' }}>
           <b style={{ color:'#e2e8f0', fontSize:14 }}>¿PODRÍA SALIRSE EL MAR?</b>
           <span data-salida-frase style={{ fontSize:14, color:sale ? '#fbbf24' : '#4ade80' }}>{sale
-            ? `${sale.c[1] === 2 ? 'Es probable' : 'Podría pasar'} en ${LUGAR[sale.p] || PUERTO[sale.p]}, el ${dia(inicio + sale.d * DIA, { weekday:'long' })} de ${rango(sale.c[3], sale.c[4])}.`
+            ? `${cuandoSale} ${sale.v === 2 ? 'es probable' : 'podría pasar'} en ${donde.length > 1 ? `${donde.slice(0, -1).join(', ')} y en ${donde[donde.length - 1]}` : donde[0]}.`
             : 'No se espera en ningún puerto en los próximos 5 días.'}</span>
         </div>
-        {salidas.length > 0 && <div style={{ display:'grid', gridTemplateColumns:`minmax(74px,150px) repeat(${dias},1fr)`, gap:3, marginTop:7, alignItems:'center' }}>
+        {salidas.length > 0 && <div style={{ display:'grid', gridTemplateColumns:`minmax(78px,max-content) repeat(${dias},minmax(0,1fr))`, gap:3, marginTop:7, alignItems:'center' }}>
           <div/>
           {Array.from({ length:dias }, (_, d) => <div key={d} style={{ textAlign:'center', fontSize:12, fontWeight:700, color:d === hoyD ? '#38bdf8' : '#cbd5e1' }}>{dia(inicio + d * DIA, { weekday:'short' }).replace('.', '')} {dia(inicio + d * DIA, { day:'numeric' })}</div>)}
           {salidas.map(([p, f]) => <React.Fragment key={p}>
-            <div style={{ fontSize:13, fontWeight:700, color:'#e2e8f0' }}>{LUGAR[p] || PUERTO[p]}</div>
+            <div style={{ fontSize:13, fontWeight:700, color:'#e2e8f0', paddingRight:8 }}>{PUERTO[p]}<span className="ow-est-x">{(LUGAR[p] || '').slice(PUERTO[p].length)}</span></div>
             {f.map((c, d) => { const v = c && c[1] > 0, paso = v && !viene(c, d); return (
               <div key={d} title={c ? `${SALIDA[c[1]].n}. Marea alta a las ${h12(c[2])}: ${c[5] >= 0 ? `${c[5]} cm sobre` : `${-c[5]} cm bajo`} su máximo habitual` : 'Sin dato'}
-                style={{ textAlign:'center', fontSize:12, fontWeight:700, borderRadius:4, padding:'4px 2px', minHeight:16, background:c ? SALIDA[c[1]].c : 'transparent', color:c?.[1] === 1 ? '#1c0d02' : v ? '#fff' : '#94a3b8', opacity:paso ? .5 : 1 }}>
-                {v ? <>{rango(c[3], c[4])}{paso && <span className="ow-est-x" style={{ fontWeight:400 }}> · ya pasó</span>}</> : '—'}</div>); })}
+                style={{ textAlign:'center', fontSize:12, fontWeight:700, borderRadius:4, padding:'4px 2px', minHeight:16, background:c ? SALIDA[c[1]].c : 'transparent', color:c?.[1] === 1 ? '#1c0d02' : '#fff', opacity:paso ? .5 : 1 }}>
+                {v ? <><span className="ow-est-x">{rango(c[3], c[4])}</span><span className="ow-est-m">{c[3] % 12 || 12}{c[4] > c[3] && `-${c[4] % 12 || 12}`}<br/>{c[4] < 12 ? 'a. m.' : 'p. m.'}</span>{paso && <span className="ow-est-x" style={{ fontWeight:400 }}> · ya pasó</span>}</> : c ? 'no' : 'sin dato'}</div>); })}
           </React.Fragment>)}
         </div>}
-        <div style={{ fontSize:12, color:'#94a3b8', marginTop:6, lineHeight:1.45 }}>
-          Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. {salidas.length > 0 && 'Naranja: podría salirse. Rojo: es probable. '}No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
+        {salidas.length > 0 && <div style={{ marginTop:7 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div>}
+        <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
+          Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
       </div>}
       <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
         <div/>
@@ -110,11 +120,12 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
           </React.Fragment>
         ))}
       </div>
+      <div style={{ marginTop:6 }}><Leyenda v={NIVELES.map((x, i) => [x.c, i ? x.n : 'Ola normal'])}/></div>
       {agita && <div data-costa style={{ marginTop:10 }}>
         <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 14px', alignItems:'baseline', marginBottom:5 }}>
           <b style={{ color:'#e2e8f0', fontSize:13 }}>AGITACIÓN DEL AGUA EN LA COSTA</b>
           <span style={{ fontSize:13, color:agita.c[1] ? '#fbbf24' : '#cbd5e1' }}>{agita.c[1] ? `Se espera hasta ${agita.c[0].toFixed(1)} veces lo habitual en ${PUERTO[agita.c[2]]}, el ${cuando(agita.j)}.` : 'Se espera lo habitual.'}</span>
-          {e.medido?.length > 0 && <span data-medido style={{ marginLeft:'auto', fontSize:13, color:movidos.length ? '#fb923c' : '#4ade80', fontWeight:700 }}>● Medido ahora: {movidos.length ? movidos.slice(0, 4).map(m => `${PUERTO[m[0]]} ×${m[1].toFixed(1)}`).join(' · ') : 'todo en lo habitual'}</span>}
+          {e.medido?.length > 0 && <span data-medido style={{ marginLeft:'auto', fontSize:13, color:movidos.some(m => m[1] >= 1.8) ? '#f87171' : movidos.length ? AMARILLO : '#4ade80', fontWeight:700 }}>● Medido ahora: {movidos.length ? movidos.slice(0, 4).map(m => `${PUERTO[m[0]]} ×${m[1].toFixed(1)}`).join(' · ') : 'todo en lo habitual'}</span>}
         </div>
         <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:4 }}>
           {['norte', 'centro', 'sur'].map(z => (
@@ -130,9 +141,10 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
             </React.Fragment>
           ))}
         </div>
+        <div style={{ marginTop:6 }}><Leyenda v={[[VERDE, 'Habitual'], [AMARILLO, 'Agitado (desde ×1.3)'], [ROJO, 'Muy agitado (desde ×1.8)']]}/></div>
       </div>}
       <div style={{ fontSize:12, color:'#cbd5e1', marginTop:8, lineHeight:1.5 }}>
-        Altura de ola mar afuera, en metros, en el momento más fuerte de cada día, con los colores del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{agita && ' Agitación: cuánto se moverá el agua en el puerto frente a lo habitual, por la ola larga; naranja desde ×1.3 y rojo desde ×1.8. La estima un modelo que aprendió de los mareógrafos; no es una medida oficial.'}{' '}
+        Altura de ola mar afuera, en metros, en el momento más fuerte de cada día, con los colores del aviso de la Marina.{momentos && ' Rayado: podría subir de nivel por momentos.'}{agita && ' Agitación: cuánto se moverá el agua en el puerto frente a lo habitual, por la ola larga. La estima un modelo que aprendió de los mareógrafos; no es una medida oficial.'}{' '}
         <span style={{ color:'#94a3b8' }}>Pronóstico de la NOAA corregido con {Number(e.pares).toLocaleString('es-PE')} mediciones de satélite (Copernicus), hasta el {fechaCorta(e.hasta)}.
           {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>

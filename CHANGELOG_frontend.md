@@ -7,6 +7,7 @@
 
 ## [v3.10.0] — 23/12/2026 · ¿Podría salirse el mar?
 - OLEAJE: recuadro «¿Podría salirse el mar?» en la franja de OceanWatch, con los puertos, los días y las horas en que la marea alta coincide con la ola larga (`EstimacionOleaje.jsx` v2.2).
+- La franja pasa a semáforo: verde cuando no pasa nada, amarillo y rojo; cada parte lleva su leyenda.
 - No enciende la sirena ni manda avisos.
 
 ## [v3.9.1] — 23/12/2026 · La ola larga y su efecto en la costa
