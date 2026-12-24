@@ -35,14 +35,16 @@ const Dato = ({ t, v, d, c = '#fff' }) => <div style={{ flex:'1 1 150px', border
 const Boton = ({ activo, ...p }) => <button type="button" aria-pressed={activo} {...p} style={{ fontFamily:'inherit', fontSize:14, fontWeight:700, padding:'8px 12px', borderRadius:6, cursor:'pointer', border:`1px solid ${activo ? '#38bdf8' : '#475569'}`, background:activo ? '#38bdf8' : '#0d1a2e', color:activo ? '#04121f' : '#e2e8f0' }}/>;
 
 export default function EstimacionCallao({ sismos = [], ahora = Date.now() }) {
-  const [mw, setMw] = useState(8.5), [lat, setLat] = useState(-12.05), [prof, setProf] = useState(25);
-  const real = useMemo(() => sismoReal(sismos, ahora), [sismos, ahora]);
+  const [mw, setMw] = useState(8.5), [lat, setLat] = useState(-12.05), [prof, setProf] = useState(25), [probar, setProbar] = useState(false);
+  const hay = useMemo(() => sismoReal(sismos, ahora), [sismos, ahora]), real = probar ? null : hay;   // «probar» deja mover los controles aunque haya un sismo real
   const M = real ? real.magnitude : mw, L = real ? real.latitude : lat, G = real ? real.longitude : undefined, P = real ? real.depth_km || 25 : prof;
   const tipo = real && real.agencias.length > 1 ? 'confirmado' : 'preliminar', [, lugar, clave] = lugarDe(L);
   const r = useMemo(() => estimar(M, L, G, P, tipo), [M, L, G, P, tipo]);
   const curva = useMemo(() => PASOS.map(m => [m, estimar(m, L, G, P, tipo)]), [L, G, P, tipo]);
   const Z = useMemo(() => zonas(clave, r.altura, r.max), [clave, r.altura, r.max]);
-  const punta = Z[0];
+  const punta = Z[0], cerca = PROF.reduce((x, y) => (Math.abs(y - P) < Math.abs(x - P) ? y : x));
+  // Al mover un control con un sismo real en pantalla se pasa a prueba, partiendo de los datos de ese sismo
+  const mover = f => { if (real) { setMw(M); setLat(LUGARES.find(l => l[2] === clave)[0]); setProf(cerca); setProbar(true); } f(); };
   const [, nombre, color] = nivel(r.altura), [a, b] = MARGEN[tipo];
   const linea = k => curva.map(([m, e]) => `${px(m).toFixed(1)},${py(e[k]).toFixed(1)}`);
   return (
@@ -50,18 +52,19 @@ export default function EstimacionCallao({ sismos = [], ahora = Date.now() }) {
       <div style={{ display:'flex', flexWrap:'wrap', gap:'4px 14px', alignItems:'baseline' }}>
         <b style={{ fontSize:15, fontFamily:"'Orbitron'" }}>¿QUÉ LLEGARÍA AL CALLAO?</b>
         <span style={{ fontSize:13, color:'#cbd5e1' }}>Modelo de la tesis doctoral de Julio Marchena</span>
-        <span data-estado style={{ marginLeft:'auto', fontSize:14, fontWeight:700, color:real ? '#ff6b6b' : '#38bdf8' }}>{real ? `● SISMO REAL frente a ${lugar}: magnitud ${M.toFixed(1)}, ${hora(real.event_time)}` : 'PRUEBA: no hay un sismo así ahora'}</span>
+        <span data-estado style={{ marginLeft:'auto', fontSize:14, fontWeight:700, color:real ? '#ff6b6b' : '#38bdf8' }}>{real ? `● SISMO REAL frente a ${lugar}: magnitud ${M.toFixed(1)}, ${hora(real.event_time)}` : hay ? 'PRUEBA: estos no son los datos del sismo real' : 'PRUEBA: no hay un sismo así ahora'}</span>
       </div>
       <div data-marina style={{ margin:'10px 0', padding:'8px 12px', borderRadius:6, border:'1px solid #ff2424', background:'#ff242422', fontSize:14, lineHeight:1.45 }}>
         <b>Según la tabla de la Marina, un sismo así es ALARMA de tsunami.</b> Si el sismo fue fuerte o largo, aléjate de la costa de inmediato, sin esperar este cálculo.</div>
-      {!real && <div style={{ display:'flex', flexWrap:'wrap', gap:'12px 34px', margin:'12px 0' }}>
-        <label style={{ fontSize:14, flex:'1 1 230px', maxWidth:420 }}>1. Magnitud del sismo: <b style={{ fontSize:19, color:'#38bdf8' }}>{mw.toFixed(1)}</b>
-          <input data-mw type="range" min="7.5" max="9" step="0.1" value={mw} onChange={e => setMw(+e.target.value)} style={{ width:'100%', accentColor:'#38bdf8', cursor:'pointer' }}/></label>
+      {hay && <div data-modo style={{ display:'flex', flexWrap:'wrap', gap:8, margin:'12px 0 4px' }}><Boton activo={!probar} onClick={() => setProbar(false)}>Ver el sismo real</Boton><Boton activo={probar} onClick={() => setProbar(true)}>Probar otra magnitud o lugar</Boton></div>}
+      <div style={{ display:'flex', flexWrap:'wrap', gap:'12px 34px', margin:'12px 0' }}>
+        <label style={{ fontSize:14, flex:'1 1 230px', maxWidth:420 }}>1. Magnitud del sismo: <b style={{ fontSize:19, color:'#38bdf8' }}>{M.toFixed(1)}</b>
+          <input data-mw type="range" min="7.5" max="9" step="0.1" value={M} onChange={e => mover(() => setMw(+e.target.value))} style={{ width:'100%', accentColor:'#38bdf8', cursor:'pointer' }}/></label>
         <div style={{ fontSize:14 }}>2. ¿Frente a qué lugar fue? <span style={{ color:'#94a3b8' }}>(de norte a sur)</span>
-          <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:6 }}>{LUGARES.map(l => <Boton key={l[1]} data-lugar={l[1]} activo={lat === l[0]} onClick={() => setLat(l[0])}>{l[1]}</Boton>)}</div></div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:6 }}>{LUGARES.map(l => <Boton key={l[1]} data-lugar={l[1]} activo={l[2] === clave} onClick={() => mover(() => setLat(l[0]))}>{l[1]}</Boton>)}</div></div>
         <div style={{ fontSize:14 }}>3. Profundidad
-          <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:6 }}>{PROF.map(p => <Boton key={p} data-prof={p} activo={prof === p} onClick={() => setProf(p)}>{p} km</Boton>)}</div></div>
-      </div>}
+          <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginTop:6 }}>{PROF.map(p => <Boton key={p} data-prof={p} activo={cerca === p} onClick={() => mover(() => setProf(p))}>{p} km</Boton>)}</div></div>
+      </div>
       <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,430px),1fr))', gap:20 }}>
         <div>
           <div style={{ display:'flex', flexWrap:'wrap', gap:'14px 18px', margin:'6px 0 12px' }}>
