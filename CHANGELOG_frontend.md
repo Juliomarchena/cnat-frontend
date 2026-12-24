@@ -5,6 +5,10 @@
 
 ---
 
+## [v3.12.0] — 23/12/2026 · El modelo de la tesis en TSUNAMI
+- TSUNAMI: «¿Qué llegaría al Callao?» (`EstimacionCallao.jsx` v1.0, `modeloCallao.js` v1.0, `modeloCallao.json`). Emulador de la tesis doctoral, entrenado con 1000 simulaciones. Se llena solo con un sismo real fuerte y, mientras, permite probar.
+- El simulador de Tohoku, Iquique y los demás queda igual. No enciende la sirena ni manda avisos.
+
 ## [v3.11.1] — 23/12/2026
 - El registro de desbordes explica que se llena solo con la prensa y muestra los medios de cada caso (`RegistroDesbordes.jsx` v1.1).
 
