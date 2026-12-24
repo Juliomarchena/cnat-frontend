@@ -150,7 +150,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
         </div>}</div>}
         <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 16px', fontSize:12, color:'#e2e8f0', marginTop:4 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div>
         <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
-          Cada línea sigue, hora por hora, al puerto más expuesto de la zona; el punto marca el momento de mayor peligro del día. Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
+          Cada línea sigue, hora por hora, al puerto más expuesto de la zona; el punto marca el momento de mayor peligro del día. Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada cinco. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
       </div>}
       {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
       <details data-detalle open={!e.desborde}>

@@ -5,6 +5,9 @@
 
 ---
 
+## [v3.11.1] — 23/12/2026
+- El registro de desbordes explica que se llena solo con la prensa y muestra los medios de cada caso (`RegistroDesbordes.jsx` v1.1).
+
 ## [v3.11.0] — 23/12/2026 · Registro de desbordes
 - «Registro de desbordes reales», plegado al final del pronóstico de OceanWatch (`RegistroDesbordes.jsx` v1.0). Un administrador agrega o anula; nada se borra.
 - Los límites amarillo y rojo llegan del servidor, que los aprende cada domingo.

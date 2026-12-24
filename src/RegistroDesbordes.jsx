@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from './supabaseClient';
 
 /**
- * RegistroDesbordes.jsx — v1.0
+ * RegistroDesbordes.jsx — v1.1
  * Desbordes reales, con puerto, fecha y fuente. De aquí aprenden cada domingo los límites de «¿Podría salirse el mar?».
- * Todos los usuarios activos lo ven; solo un administrador agrega o anula. Nada se borra. MICROHELP © 2026
+ * Se llena solo: el servidor lee la prensa dos veces al día y anota lo que cuentan dos medios distintos. Llega como «medios | enlace».
+ * Todos los usuarios activos lo ven; un administrador puede agregar o anular, pero no hace falta. Nada se borra. MICROHELP © 2026
  */
 const PUERTOS = [['paita','Paita y Colán'], ['salav','Salaverry'], ['chimb','Chimbote'], ['chan','Chancay'], ['call','Callao y La Punta'], ['pisco','Pisco y San Andrés'], ['sjuan','San Juan'], ['mata','Matarani']];
 const NOMBRE = Object.fromEntries(PUERTOS);
@@ -14,6 +15,13 @@ const VACIO = () => ({ puerto:'', desde:hoyLima(), hasta:'', hora:'', lugar:'', 
 const campo = { background:'#04121f', color:'#e2e8f0', border:'1px solid #475569', borderRadius:5, padding:'7px 9px', fontSize:14, fontFamily:'inherit', width:'100%', boxSizing:'border-box', colorScheme:'dark' };
 const boton = { background:'#0e7490', color:'#fff', border:'none', borderRadius:5, padding:'8px 16px', fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:'inherit' };
 const Campo = ({ t, children, ancho }) => <label style={{ fontSize:12, color:'#cbd5e1', gridColumn:ancho }}>{t}<div style={{ marginTop:3 }}>{children}</div></label>;
+
+function Fuente({ t }) {
+  const i = t.indexOf('https://');
+  if (i < 0) return t;
+  const enlace = t.slice(i), medios = t.slice(0, i).replace(/\s*\|\s*$/, '') || enlace.split('/')[2].replace(/^(www|m)\./, '');
+  return <a href={enlace} target="_blank" rel="noreferrer" style={{ color:'#38bdf8' }}>{medios} ↗</a>;
+}
 
 export default function RegistroDesbordes() {
   const [filas, setFilas] = useState(null);
@@ -47,7 +55,7 @@ export default function RegistroDesbordes() {
     <details data-registro style={{ marginTop:10 }}>
       <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Registro de desbordes reales ({vivos}): de aquí aprenden los límites</summary>
       <div style={{ fontSize:13, color:'#cbd5e1', margin:'8px 0', lineHeight:1.5 }}>
-        Cada domingo el sistema compara lo que pronosticó con los días en que el mar se salió de verdad, y ajusta los límites amarillo y rojo solo si no empeoran.</div>
+        Se llena solo: dos veces al día el sistema lee la prensa peruana y anota un desborde cuando dos medios distintos lo cuentan. No hay que confirmar nada. Cada domingo compara lo que pronosticó con los días en que el mar se salió de verdad, y ajusta los límites amarillo y rojo solo si no empeoran.</div>
       {admin && !n && <button data-nuevo style={boton} onClick={() => { setN(VACIO()); setAviso(null); }}>+ Agregar un desborde</button>}
       {n && <form onSubmit={guardar} style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gap:10, border:'1px solid #475569', borderRadius:6, padding:12 }}>
         <Campo t="Puerto"><select required value={n.puerto} onChange={pon('puerto')} style={campo}><option value="">Elige…</option>{PUERTOS.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></Campo>
@@ -65,7 +73,7 @@ export default function RegistroDesbordes() {
         <tbody>{filas.map(r => <tr key={r.id} style={{ opacity:r.anulado ? .5 : 1, color:'#e2e8f0' }}>
           <td style={{ padding:'6px 10px', whiteSpace:'nowrap' }}>{f(r.desde)}{r.hasta !== r.desde && ` al ${f(r.hasta)}`}{r.hora != null && `, ${r.hora % 12 || 12} ${r.hora < 12 ? 'a. m.' : 'p. m.'}`}</td>
           <td style={{ padding:'6px 10px' }}>{NOMBRE[r.puerto]}</td><td style={{ padding:'6px 10px' }}>{r.lugar}{r.anulado && ' (anulado)'}</td>
-          <td style={{ padding:'6px 10px' }}>{/^https:\/\//.test(r.fuente) ? <a href={r.fuente} target="_blank" rel="noreferrer" style={{ color:'#38bdf8' }}>{r.fuente.split('/')[2].replace(/^(www|m)\./, '')} ↗</a> : r.fuente}</td>
+          <td style={{ padding:'6px 10px' }}><Fuente t={r.fuente}/></td>
           {admin && <td style={{ padding:'6px 10px', textAlign:'right' }}><button onClick={() => anular(r)} style={{ background:'none', border:'1px solid #475569', color:'#cbd5e1', borderRadius:4, padding:'2px 9px', fontSize:12, cursor:'pointer', fontFamily:'inherit' }}>{r.anulado ? 'Recuperar' : 'Anular'}</button></td>}
         </tr>)}</tbody></table></div>
     </details>
