@@ -39,7 +39,7 @@ const LIM = [0.45, 0.55], TOPE = 0.75;         // los mismos límites de desbord
 
 /**
  * Tres líneas en el tiempo, norte, centro y sur: hora por hora, qué tan cerca está el mar de salirse en el puerto más expuesto.
- * La línea blanca sube y baja con la marea sobre tres zonas de color: verde, amarilla y roja.
+ * La línea sube y baja con la marea y cambia de color al cruzar cada límite.
  */
 function LineasSalida({ zonas, inicio, ahoraH, dias }) {
   const X0 = 92, X1 = 1392, ALTO = [70, 38, 42], BAJA = Math.min(0, ...zonas.flatMap(q => q.serie).filter(Boolean).map(m => m.v)) - 0.05, CORTE = [BAJA, ...LIM, TOPE], HP = 150, PASO = 214, N = dias * 24;
@@ -48,27 +48,30 @@ function LineasSalida({ zonas, inicio, ahoraH, dias }) {
     <div style={{ overflowX:'auto', marginTop:8 }}>
       <svg data-lineas viewBox={`0 0 1400 ${PASO * zonas.length}`} style={{ width:'100%', minWidth:860, display:'block' }} role="img" aria-label="Peligro de que el mar se salga, hora por hora, en el norte, el centro y el sur" fontFamily="inherit" fontSize="13">
         {zonas.map(({ z, serie, picos }, k) => {
-          const T = PASO * k + 22, B = T + HP;
+          const T = PASO * k + 22, B = T + HP, id = `ow-sal-${z}`;
           const y = v => B - ALTO.reduce((t, a, i) => t + a * Math.max(0, Math.min(1, (v - CORTE[i]) / (CORTE[i + 1] - CORTE[i]))), 0);
           const y1 = y(LIM[0]), y2 = y(LIM[1]), pts = serie.map((m, h) => m && `${x(h).toFixed(1)},${y(m.v).toFixed(1)}`).filter(Boolean).join(' ');
+          const corte = v => `${((v - T) / HP * 100).toFixed(2)}%`;
           return (
             <g key={z}>
+              <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={T} y2={B}>
+                <stop offset={corte(y2)} stopColor={ROJO}/><stop offset={corte(y2)} stopColor={AMARILLO}/><stop offset={corte(y1)} stopColor={AMARILLO}/><stop offset={corte(y1)} stopColor={VERDE}/></linearGradient></defs>
               <text x={X0} y={T - 7} fontSize="15" fontWeight="700" fill="#fff">{z}</text>
               {[[T, y2, ROJO, 'Probable', '#ff6b6b'], [y2, y1, AMARILLO, 'Podría', AMARILLO], [y1, B, VERDE, 'Tranquilo', VERDE]].map(([a, b, c, t, q]) => <g key={t}>
-                <rect x={X0} y={a} width={X1 - X0} height={b - a} fill={c} opacity={c === AMARILLO ? .88 : .8}/>
+                <rect x={X0} y={a} width={X1 - X0} height={b - a} fill={c} opacity=".1"/>
                 <text x={X0 - 8} y={(a + b) / 2 + 5} textAnchor="end" fontWeight="700" fill={q}>{t}</text></g>)}
               {Array.from({ length:dias }, (_, d) => <g key={d}>
-                {d > 0 && <line x1={x(d * 24)} x2={x(d * 24)} y1={T} y2={B + 34} stroke="#0a1628" strokeWidth="2"/>}
-                {[6, 12, 18].map(h => <g key={h}><line x1={x(d * 24 + h)} x2={x(d * 24 + h)} y1={T} y2={B + 4} stroke="#04121f" strokeOpacity=".45" strokeDasharray="2 4"/>
+                {d > 0 && <line x1={x(d * 24)} x2={x(d * 24)} y1={T} y2={B + 34} stroke="#475569"/>}
+                {[6, 12, 18].map(h => <g key={h}><line x1={x(d * 24 + h)} x2={x(d * 24 + h)} y1={T} y2={B + 4} stroke="#334155" strokeDasharray="2 4"/>
                   <text x={x(d * 24 + h)} y={B + 16} textAnchor="middle" fontSize="12" fill="#cbd5e1">{h === 12 ? '12 m.' : h === 6 ? '6 am' : '6 pm'}</text></g>)}
                 <text x={x(d * 24 + 12)} y={B + 33} textAnchor="middle" fontSize="14" fontWeight="700" fill={ahoraH >= d * 24 && ahoraH < d * 24 + 24 ? '#38bdf8' : '#fff'}>{dia(inicio + d * DIA, { weekday:'long' })} {dia(inicio + d * DIA, { day:'numeric' })}</text></g>)}
-              <line x1={X0} x2={X1} y1={y1} y2={y1} stroke="#04121f" strokeWidth="2"/>
-              <line x1={X0} x2={X1} y1={y2} y2={y2} stroke="#04121f" strokeWidth="2"/>
-              <polyline points={pts} fill="none" stroke="#04121f" strokeWidth="7.5" strokeLinejoin="round"/>
-              <polyline points={pts} fill="none" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/>
+              <line x1={X0} x2={X1} y1={y1} y2={y1} stroke={AMARILLO} strokeWidth="1.5" strokeDasharray="8 5"/>
+              <line x1={X0} x2={X1} y1={y2} y2={y2} stroke={ROJO} strokeWidth="1.5" strokeDasharray="8 5"/>
+              <polyline points={pts} fill="none" stroke="#04121f" strokeWidth="7" strokeLinejoin="round"/>
+              <polyline points={pts} fill="none" stroke={`url(#${id})`} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/>
               {picos.map(q => <g key={q.h}><circle cx={x(q.h)} cy={y(q.v)} r="5" fill="#fff" stroke="#04121f" strokeWidth="2"/>
-                <text x={x(q.h) + (q.h > N - 14 ? -10 : 10)} y={y(q.v) - 5} textAnchor={q.h > N - 14 ? 'end' : 'start'} fontWeight="700" fill="#fff" stroke="#0a1628" strokeWidth="5" paintOrder="stroke">{PUERTO[q.p]}, {q.h % 24 % 12 || 12} {q.h % 24 < 12 ? 'am' : 'pm'}</text></g>)}
-              <line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#0c4a6e" strokeWidth="6"/><line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#38bdf8" strokeWidth="2.5"/>
+                <text x={x(q.h) + (q.h > N - 14 ? -10 : 10)} y={y(q.v) - 5} textAnchor={q.h > N - 14 ? 'end' : 'start'} fontWeight="700" fill="#fff" stroke="#0a1628" strokeWidth="4" paintOrder="stroke">{PUERTO[q.p]}, {q.h % 24 % 12 || 12} {q.h % 24 < 12 ? 'am' : 'pm'}</text></g>)}
+              <line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#38bdf8" strokeWidth="2.5"/>
               <text x={x(ahoraH)} y={T - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="#38bdf8">ahora</text>
             </g>); })}
       </svg>
