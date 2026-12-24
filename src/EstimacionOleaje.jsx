@@ -1,9 +1,10 @@
 import React from 'react';
 import { NIVELES as NIVELES_MARINA } from './GraficoOleaje';
 import { diasDelAviso, fasesDeZona } from './fasesOleaje';
+import RegistroDesbordes from './RegistroDesbordes';
 
 /**
- * EstimacionOleaje.jsx — v2.2
+ * EstimacionOleaje.jsx — v2.3
  * Franja «Pronóstico de OceanWatch»: ola esperada mar afuera para hoy y 5 días, en metros y frente a lo normal, por zona.
  * Sale del pronóstico de la NOAA corregido con olas medidas por satélite (Copernicus). Va debajo del aviso de la Marina y
  * nunca lo reemplaza. No enciende la sirena ni manda avisos. MICROHELP © 2026
@@ -35,14 +36,14 @@ const h12 = h => `${h % 12 || 12} ${h < 12 ? 'a. m.' : 'p. m.'}`;
 const rango = (a, b) => (a === b ? h12(a) : (a < 12) === (b < 12) ? `${a % 12 || 12} a ${h12(b)}` : `${h12(a)} a ${h12(b)}`);
 // Las tres zonas de la Marina: el centro va desde el sur de Salaverry hasta San Juan de Marcona
 const ZONA_DE = { NORTE:['paita', 'salav'], CENTRO:['chimb', 'chan', 'call', 'pisco', 'sjuan'], SUR:['mata'] };
-const LIM = [0.45, 0.55], TOPE = 0.75;         // los mismos límites de desborde.py
+const LIMITES = [0.45, 0.55], TOPE = 0.75;         // los mismos límites de desborde.py
 
 /**
  * Tres líneas en el tiempo, norte, centro y sur: hora por hora, qué tan cerca está el mar de salirse en el puerto más expuesto.
  * La línea sube y baja con la marea y cambia de color al cruzar cada límite.
  */
-function LineasSalida({ zonas, inicio, ahoraH, dias }) {
-  const X0 = 92, X1 = 1392, ALTO = [70, 38, 42], BAJA = Math.min(0, ...zonas.flatMap(q => q.serie).filter(Boolean).map(m => m.v)) - 0.05, CORTE = [BAJA, ...LIM, TOPE], HP = 150, PASO = 214, N = dias * 24;
+function LineasSalida({ zonas, inicio, ahoraH, dias, LIM }) {
+  const X0 = 92, X1 = 1392, ALTO = [70, 38, 42], BAJA = Math.min(0, ...zonas.flatMap(q => q.serie).filter(Boolean).map(m => m.v)) - 0.05, CORTE = [BAJA, ...LIM, Math.max(TOPE, LIM[1] + 0.1)], HP = 150, PASO = 214, N = dias * 24;
   const x = h => X0 + h / N * (X1 - X0);
   return (
     <div style={{ overflowX:'auto', marginTop:8 }}>
@@ -105,6 +106,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
   Object.entries(e.costa || {}).forEach(([z, f]) => f.forEach((c, j) => { if (c && j >= Math.floor(pos) && (!agita || c[0] > agita.c[0])) agita = { z, j, c }; }));
   const movidos = (e.medido || []).filter(m => m[1] >= 1.3);
   // Puertos donde el mar podría salirse, de ahora en adelante; hoy cuenta mientras no haya pasado la hora
+  const LIM = e.desborde?.limites || LIMITES;          // aprenden cada domingo; estos son los iniciales
   const hoyD = Math.floor(pos / 4), horaL = pos * 6 - hoyD * 24;
   const viene = (c, d) => c && c[1] > 0 && (d > hoyD || (d === hoyD && c[4] + 1 > horaL));
   const salidas = DE_NORTE_A_SUR.map(p => [p, e.desborde?.dias?.[p] || []]).filter(([, f]) => f.some((c, d) => c && c[1] > 0 && d >= hoyD));
@@ -130,7 +132,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
             ? `${cuandoSale} ${sale.v === 2 ? 'es probable' : 'podría pasar'} en ${donde.length > 1 ? `${donde.slice(0, -1).join(', ')} y en ${donde[donde.length - 1]}` : donde[0]}.`
             : 'No se espera en ningún puerto en los próximos 5 días.'}</span>
         </div>
-        <LineasSalida inicio={inicio} dias={dias} ahoraH={pos * 6} zonas={Object.entries(ZONA_DE).map(([z, ps]) => {
+        <LineasSalida LIM={LIM} inicio={inicio} dias={dias} ahoraH={pos * 6} zonas={Object.entries(ZONA_DE).map(([z, ps]) => {
           const serie = Array.from({ length:dias * 24 }, (_, h) => ps.map(p => ({ p, h, v:e.desborde.horas[p]?.[h] })).filter(m => m.v != null).reduce((a, b) => (a && a.v >= b.v ? a : b), null));
           const picos = Array.from({ length:dias }, (_, d) => serie.slice(d * 24, d * 24 + 24).filter(Boolean).reduce((a, b) => (a && a.v >= b.v ? a : b), null)).filter(m => m && m.v >= LIM[0]);
           return { z, serie, picos }; })}/>
@@ -205,6 +207,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
           {' '}{s?.tramos >= 20 ? `La última semana se equivocó en ${Math.round(s.error_cm)} cm en promedio, con 5 días de anticipación.` : 'Error medio con 5 días de anticipación: 17 cm.'}</span>
       </div>
       </details>
+      <RegistroDesbordes/>
     </section>
   );
 }

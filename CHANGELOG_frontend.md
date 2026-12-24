@@ -5,6 +5,10 @@
 
 ---
 
+## [v3.11.0] — 23/12/2026 · Registro de desbordes
+- «Registro de desbordes reales», plegado al final del pronóstico de OceanWatch (`RegistroDesbordes.jsx` v1.0). Un administrador agrega o anula; nada se borra.
+- Los límites amarillo y rojo llegan del servidor, que los aprende cada domingo.
+
 ## [v3.10.0] — 23/12/2026 · ¿Podría salirse el mar?
 - OLEAJE: recuadro «¿Podría salirse el mar?» en la franja de OceanWatch, con los puertos, los días y las horas en que la marea alta coincide con la ola larga (`EstimacionOleaje.jsx` v2.2).
 - La franja pasa a semáforo: verde cuando no pasa nada, amarillo y rojo; cada parte lleva su leyenda.
