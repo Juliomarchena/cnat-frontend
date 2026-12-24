@@ -64,8 +64,12 @@ export default function EstimacionCallao({ sismos = [], ahora = Date.now() }) {
           </div>
           <div data-margen style={{ fontSize:14, lineHeight:1.5, border:'1px solid #38bdf8', borderRadius:6, padding:'8px 12px', marginBottom:12 }}>
             <b style={{ color:'#38bdf8' }}>{real ? `Dato ${tipo === 'confirmado' ? 'confirmado' : 'preliminar'} de ${real.agencias.join(' y ')}.` : 'Con datos preliminares.'}</b> Puede variar hasta {Math.round((1 - a) * 100)} % menos o {Math.round((b - 1) * 100)} % más; ese rango acierta en 8 de cada 10 simulaciones.{tipo === 'preliminar' && ` Cuando lo confirma otra agencia, baja a ${Math.round((1 - MARGEN.confirmado[0]) * 100)} % menos o ${Math.round((MARGEN.confirmado[1] - 1) * 100)} % más.`} <b>Con tsunamis reales el error ha sido mayor:</b> en 1966 la ola fue tres veces lo calculado, en 1974 fue un tercio y en 2007 casi igual.</div>
-          <div style={{ maxWidth:1040 }}><svg viewBox="0 0 660 322" style={{ width:'100%', display:'block' }} fontFamily="inherit" fontSize="14" role="img" aria-label="Altura estimada de la ola en el Callao según la magnitud del sismo">
-            <text x="0" y="16" fontWeight="700" fill="#e2e8f0">ALTURA DE LA OLA EN EL CALLAO</text>
+          <div style={{ maxWidth:1040 }}>
+          <div style={{ fontSize:15, fontWeight:700 }}>ALTURA DE LA OLA EN EL CALLAO</div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap:'8px 20px', alignItems:'center', margin:'8px 0 10px', fontSize:14, fontWeight:700 }}>
+            <label>SISMO FRENTE A <select data-lugar value={clave} onChange={e => { const l = LUGARES.find(q => q[2] === e.target.value); mover(() => setLat(l[0])); }} style={lista}>{LUGARES.map(l => <option key={l[2]} value={l[2]}>{l[1]}</option>)}</select></label>
+            {hay && probar && <button type="button" data-volver onClick={() => setProbar(false)} style={{ ...lista, background:'#ff2424', borderColor:'#ff2424', color:'#fff', cursor:'pointer' }}>Volver al sismo real</button>}</div>
+          <svg viewBox="0 30 660 292" style={{ width:'100%', display:'block' }} fontFamily="inherit" fontSize="14" role="img" aria-label="Altura estimada de la ola en el Callao según la magnitud del sismo">
             {NIVELES.map(([h, n, c], i) => { const y1 = py(h), y0 = i < 3 ? py(NIVELES[i + 1][0]) : py(TOPE); return <g key={n}><rect x={X0} y={y0} width={X1 - X0} height={y1 - y0} fill={c} opacity=".14"/>
               {h > 0 && <><line x1={X0} x2={X1} y1={y1} y2={y1} stroke={c} strokeDasharray="8 5"/><text x={X0 - 8} y={y1 + 5} textAnchor="end" fill={c} fontWeight="700">{h} m</text></>}
               <text x={X1 + 10} y={(y0 + y1) / 2 + 5} fill={c} fontWeight="700">{n}</text></g>; })}
@@ -83,10 +87,6 @@ export default function EstimacionCallao({ sismos = [], ahora = Date.now() }) {
               MAGNITUD DEL SISMO: <span style={{ color:'#38bdf8', fontSize:19 }}>{M.toFixed(1)}</span></label>
             <label style={{ display:'block', marginTop:12 }}><input data-prof type="range" min="15" max="50" step="1" value={cerca} onChange={e => mover(() => setProf(+e.target.value))} style={{ ...barra, accentColor:'#d08bff' }}/>
               PROFUNDIDAD DEL SISMO: <span style={{ color:'#d08bff', fontSize:19 }}>{cerca} km</span></label>
-          </div>
-          <div style={{ display:'flex', flexWrap:'wrap', gap:'10px 28px', alignItems:'center', justifyContent:'center', marginLeft:`calc(${X0 / 6.6}% - 8px)`, width:`calc(${(X1 - X0) / 6.6}% + 16px)`, marginTop:14, fontSize:14, fontWeight:700 }}>
-            <label>SISMO FRENTE A <select data-lugar value={clave} onChange={e => { const l = LUGARES.find(q => q[2] === e.target.value); mover(() => setLat(l[0])); }} style={lista}>{LUGARES.map(l => <option key={l[2]} value={l[2]}>{l[1]}</option>)}</select></label>
-            {hay && probar && <button type="button" data-volver onClick={() => setProbar(false)} style={{ ...lista, background:'#ff2424', borderColor:'#ff2424', color:'#fff', cursor:'pointer' }}>Volver al sismo real</button>}
           </div></div>
         </div>
         <div style={{ minWidth:0, display:'flex', flexDirection:'column' }}>
