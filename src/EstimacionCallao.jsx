@@ -78,12 +78,14 @@ export default function EstimacionCallao({ sismos = [], ahora = Date.now() }) {
             {[7.5, 8, 8.5, 9].map(m => <text key={m} x={px(m)} y={Y0 + 18} textAnchor="middle" fill="#e2e8f0">{m.toFixed(1)}</text>)}
           </svg>
           {/* La barra va justo bajo el eje: moverla es mover el punto del gráfico */}
-          <label style={{ display:'block', marginLeft:`calc(${X0 / 6.6}% - 8px)`, width:`calc(${(X1 - X0) / 6.6}% + 16px)`, textAlign:'center', fontSize:14, fontWeight:700 }}>
-            <input data-mw type="range" min="7.5" max="9" step="0.1" value={M} onChange={e => mover(() => setMw(+e.target.value))} style={barra}/>
-            MAGNITUD DEL SISMO: <span style={{ color:'#38bdf8', fontSize:19 }}>{M.toFixed(1)}</span></label>
-          <div style={{ display:'flex', flexWrap:'wrap', gap:'10px 28px', alignItems:'center', marginTop:14, fontSize:14 }}>
-            <label>Sismo frente a <select data-lugar value={clave} onChange={e => { const l = LUGARES.find(q => q[2] === e.target.value); mover(() => setLat(l[0])); }} style={lista}>{LUGARES.map(l => <option key={l[2]} value={l[2]}>{l[1]}</option>)}</select></label>
-            <label style={{ display:'flex', alignItems:'center', gap:10, flex:'1 1 280px' }}>Profundidad <input data-prof type="range" min="15" max="50" step="1" value={cerca} onChange={e => mover(() => setProf(+e.target.value))} style={{ ...barra, flex:1, width:'auto', minWidth:80 }}/><b style={{ color:'#38bdf8', fontSize:17, minWidth:58 }}>{cerca} km</b></label>
+          <div style={{ marginLeft:`calc(${X0 / 6.6}% - 8px)`, width:`calc(${(X1 - X0) / 6.6}% + 16px)`, textAlign:'center', fontSize:14, fontWeight:700 }}>
+            <label style={{ display:'block' }}><input data-mw type="range" min="7.5" max="9" step="0.1" value={M} onChange={e => mover(() => setMw(+e.target.value))} style={barra}/>
+              MAGNITUD DEL SISMO: <span style={{ color:'#38bdf8', fontSize:19 }}>{M.toFixed(1)}</span></label>
+            <label style={{ display:'block', marginTop:12 }}><input data-prof type="range" min="15" max="50" step="1" value={cerca} onChange={e => mover(() => setProf(+e.target.value))} style={{ ...barra, accentColor:'#d08bff' }}/>
+              PROFUNDIDAD DEL SISMO: <span style={{ color:'#d08bff', fontSize:19 }}>{cerca} km</span></label>
+          </div>
+          <div style={{ display:'flex', flexWrap:'wrap', gap:'10px 28px', alignItems:'center', justifyContent:'center', marginLeft:`calc(${X0 / 6.6}% - 8px)`, width:`calc(${(X1 - X0) / 6.6}% + 16px)`, marginTop:14, fontSize:14, fontWeight:700 }}>
+            <label>SISMO FRENTE A <select data-lugar value={clave} onChange={e => { const l = LUGARES.find(q => q[2] === e.target.value); mover(() => setLat(l[0])); }} style={lista}>{LUGARES.map(l => <option key={l[2]} value={l[2]}>{l[1]}</option>)}</select></label>
             {hay && probar && <button type="button" data-volver onClick={() => setProbar(false)} style={{ ...lista, background:'#ff2424', borderColor:'#ff2424', color:'#fff', cursor:'pointer' }}>Volver al sismo real</button>}
           </div></div>
         </div>

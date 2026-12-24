@@ -7,7 +7,7 @@
 
 ## [v3.13.1] — 24/12/2026 · Gráfico y mapa alineados
 - El gráfico y el mapa del Callao quedan a la misma altura en cualquier pantalla (`EstimacionCallao.jsx` v2.1, `MapaInundacion.jsx` v1.2).
-- La magnitud se mueve con una barra sobre el eje del gráfico, la profundidad con otra barra, y el lugar del sismo y la zona del mapa se eligen en listas desplegables.
+- La magnitud se mueve con una barra sobre el eje del gráfico, la profundidad con otra barra debajo, en violeta, y el lugar del sismo y la zona del mapa se eligen en listas desplegables.
 - Los 17 refugios de La Punta están siempre a la vista; 15 aparecen en verde al acercar el mapa (`refugiosLaPunta.js` v1.0).
 
 ## [v3.13.0] — 24/12/2026 · Mapa de inundación del Callao
