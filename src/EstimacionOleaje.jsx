@@ -39,7 +39,7 @@ const LIM = [0.45, 0.55], TOPE = 0.75;         // los mismos límites de desbord
 
 /**
  * Tres líneas en el tiempo, norte, centro y sur: hora por hora, qué tan cerca está el mar de salirse en el puerto más expuesto.
- * La línea sube y baja con la marea y cambia de color al cruzar cada límite.
+ * La línea blanca sube y baja con la marea sobre tres zonas de color: verde, amarilla y roja.
  */
 function LineasSalida({ zonas, inicio, ahoraH, dias }) {
   const X0 = 92, X1 = 1392, ALTO = [70, 38, 42], BAJA = Math.min(0, ...zonas.flatMap(q => q.serie).filter(Boolean).map(m => m.v)) - 0.05, CORTE = [BAJA, ...LIM, TOPE], HP = 150, PASO = 214, N = dias * 24;
@@ -48,30 +48,27 @@ function LineasSalida({ zonas, inicio, ahoraH, dias }) {
     <div style={{ overflowX:'auto', marginTop:8 }}>
       <svg data-lineas viewBox={`0 0 1400 ${PASO * zonas.length}`} style={{ width:'100%', minWidth:860, display:'block' }} role="img" aria-label="Peligro de que el mar se salga, hora por hora, en el norte, el centro y el sur" fontFamily="inherit" fontSize="13">
         {zonas.map(({ z, serie, picos }, k) => {
-          const T = PASO * k + 22, B = T + HP, id = `ow-sal-${z}`;
+          const T = PASO * k + 22, B = T + HP;
           const y = v => B - ALTO.reduce((t, a, i) => t + a * Math.max(0, Math.min(1, (v - CORTE[i]) / (CORTE[i + 1] - CORTE[i]))), 0);
           const y1 = y(LIM[0]), y2 = y(LIM[1]), pts = serie.map((m, h) => m && `${x(h).toFixed(1)},${y(m.v).toFixed(1)}`).filter(Boolean).join(' ');
-          const corte = v => `${((v - T) / HP * 100).toFixed(2)}%`;
           return (
             <g key={z}>
-              <defs><linearGradient id={id} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={T} y2={B}>
-                <stop offset={corte(y2)} stopColor={ROJO}/><stop offset={corte(y2)} stopColor={AMARILLO}/><stop offset={corte(y1)} stopColor={AMARILLO}/><stop offset={corte(y1)} stopColor={VERDE}/></linearGradient></defs>
               <text x={X0} y={T - 7} fontSize="15" fontWeight="700" fill="#fff">{z}</text>
               {[[T, y2, ROJO, 'Probable', '#ff6b6b'], [y2, y1, AMARILLO, 'Podría', AMARILLO], [y1, B, VERDE, 'Tranquilo', VERDE]].map(([a, b, c, t, q]) => <g key={t}>
-                <rect x={X0} y={a} width={X1 - X0} height={b - a} fill={c} opacity=".1"/>
+                <rect x={X0} y={a} width={X1 - X0} height={b - a} fill={c} opacity={c === AMARILLO ? .88 : .8}/>
                 <text x={X0 - 8} y={(a + b) / 2 + 5} textAnchor="end" fontWeight="700" fill={q}>{t}</text></g>)}
               {Array.from({ length:dias }, (_, d) => <g key={d}>
-                {d > 0 && <line x1={x(d * 24)} x2={x(d * 24)} y1={T} y2={B + 34} stroke="#475569"/>}
-                {[6, 12, 18].map(h => <g key={h}><line x1={x(d * 24 + h)} x2={x(d * 24 + h)} y1={T} y2={B + 4} stroke="#334155" strokeDasharray="2 4"/>
+                {d > 0 && <line x1={x(d * 24)} x2={x(d * 24)} y1={T} y2={B + 34} stroke="#0a1628" strokeWidth="2"/>}
+                {[6, 12, 18].map(h => <g key={h}><line x1={x(d * 24 + h)} x2={x(d * 24 + h)} y1={T} y2={B + 4} stroke="#04121f" strokeOpacity=".45" strokeDasharray="2 4"/>
                   <text x={x(d * 24 + h)} y={B + 16} textAnchor="middle" fontSize="12" fill="#cbd5e1">{h === 12 ? '12 m.' : h === 6 ? '6 am' : '6 pm'}</text></g>)}
                 <text x={x(d * 24 + 12)} y={B + 33} textAnchor="middle" fontSize="14" fontWeight="700" fill={ahoraH >= d * 24 && ahoraH < d * 24 + 24 ? '#38bdf8' : '#fff'}>{dia(inicio + d * DIA, { weekday:'long' })} {dia(inicio + d * DIA, { day:'numeric' })}</text></g>)}
-              <line x1={X0} x2={X1} y1={y1} y2={y1} stroke={AMARILLO} strokeWidth="1.5" strokeDasharray="8 5"/>
-              <line x1={X0} x2={X1} y1={y2} y2={y2} stroke={ROJO} strokeWidth="1.5" strokeDasharray="8 5"/>
-              <polyline points={pts} fill="none" stroke="#04121f" strokeWidth="7" strokeLinejoin="round"/>
-              <polyline points={pts} fill="none" stroke={`url(#${id})`} strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/>
+              <line x1={X0} x2={X1} y1={y1} y2={y1} stroke="#04121f" strokeWidth="2"/>
+              <line x1={X0} x2={X1} y1={y2} y2={y2} stroke="#04121f" strokeWidth="2"/>
+              <polyline points={pts} fill="none" stroke="#04121f" strokeWidth="7.5" strokeLinejoin="round"/>
+              <polyline points={pts} fill="none" stroke="#fff" strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round"/>
               {picos.map(q => <g key={q.h}><circle cx={x(q.h)} cy={y(q.v)} r="5" fill="#fff" stroke="#04121f" strokeWidth="2"/>
-                <text x={x(q.h) + (q.h > N - 14 ? -10 : 10)} y={y(q.v) - 5} textAnchor={q.h > N - 14 ? 'end' : 'start'} fontWeight="700" fill="#fff" stroke="#0a1628" strokeWidth="4" paintOrder="stroke">{PUERTO[q.p]}, {q.h % 24 % 12 || 12} {q.h % 24 < 12 ? 'am' : 'pm'}</text></g>)}
-              <line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#38bdf8" strokeWidth="2.5"/>
+                <text x={x(q.h) + (q.h > N - 14 ? -10 : 10)} y={y(q.v) - 5} textAnchor={q.h > N - 14 ? 'end' : 'start'} fontWeight="700" fill="#fff" stroke="#0a1628" strokeWidth="5" paintOrder="stroke">{PUERTO[q.p]}, {q.h % 24 % 12 || 12} {q.h % 24 < 12 ? 'am' : 'pm'}</text></g>)}
+              <line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#0c4a6e" strokeWidth="6"/><line x1={x(ahoraH)} x2={x(ahoraH)} y1={T} y2={B} stroke="#38bdf8" strokeWidth="2.5"/>
               <text x={x(ahoraH)} y={T - 6} textAnchor="middle" fontSize="12" fontWeight="700" fill="#38bdf8">ahora</text>
             </g>); })}
       </svg>
@@ -80,6 +77,9 @@ function LineasSalida({ zonas, inicio, ahoraH, dias }) {
 const pct = r => { const p = Math.round((r - 1) * 100); return p > 3 ? `${p} % sobre lo normal` : p < -3 ? `${-p} % bajo lo normal` : 'en lo normal'; };
 
 export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() }) {
+  // La línea de «ahora» avanza sola, cada minuto, aunque no lleguen datos nuevos
+  const [, tic] = React.useState(0);
+  React.useEffect(() => { const t = setInterval(() => tic(n => n + 1), 60000); return () => clearInterval(t); }, []);
   if (!e?.zonas) return null;
   const inicio = Date.parse(`${e.desde}T00:00:00Z`), n = e.zonas.norte.length, dias = n / 4;
   const pos = (ahora - 5 * 3600000 - inicio) / TRAMO;                 // hora de Lima
@@ -131,14 +131,7 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
           const serie = Array.from({ length:dias * 24 }, (_, h) => ps.map(p => ({ p, h, v:e.desborde.horas[p]?.[h] })).filter(m => m.v != null).reduce((a, b) => (a && a.v >= b.v ? a : b), null));
           const picos = Array.from({ length:dias }, (_, d) => serie.slice(d * 24, d * 24 + 24).filter(Boolean).reduce((a, b) => (a && a.v >= b.v ? a : b), null)).filter(m => m && m.v >= LIM[0]);
           return { z, serie, picos }; })}/>
-        <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 16px', fontSize:12, color:'#e2e8f0', marginTop:4 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div>
-        <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
-          Cada línea sigue, hora por hora, al puerto más expuesto de la zona; el punto marca el momento de mayor peligro del día. Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
-      </div>}
-      {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
-      <details data-detalle open={!e.desborde}>
-      <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Ver el detalle: puerto por puerto, altura de la ola y agitación del agua</summary>
-      {salidas.length > 0 && <div style={{ margin:'8px 0 12px' }}><b style={{ color:'#e2e8f0', fontSize:13 }}>¿PODRÍA SALIRSE EL MAR? PUERTO POR PUERTO</b>
+      {salidas.length > 0 && <div style={{ margin:'8px 0 12px' }}><b style={{ color:'#e2e8f0', fontSize:13 }}>PUERTO POR PUERTO: DÍA Y HORA</b>
         {salidas.length > 0 && <div style={{ display:'grid', gridTemplateColumns:`minmax(78px,max-content) repeat(${dias},minmax(0,1fr))`, gap:3, marginTop:7, alignItems:'center' }}>
           <div/>
           {Array.from({ length:dias }, (_, d) => <div key={d} style={{ textAlign:'center', fontSize:12, fontWeight:700, color:d === hoyD ? '#38bdf8' : '#cbd5e1' }}>{dia(inicio + d * DIA, { weekday:'short' }).replace('.', '')} {dia(inicio + d * DIA, { day:'numeric' })}</div>)}
@@ -149,8 +142,14 @@ export default function EstimacionOleaje({ e, avisos = [], ahora = Date.now() })
                 style={{ textAlign:'center', fontSize:12, fontWeight:700, borderRadius:4, padding:'4px 2px', minHeight:16, background:c ? SALIDA[c[1]].c : 'transparent', color:c?.[1] === 2 ? '#fff' : '#04210f', opacity:paso ? .5 : 1 }}>
                 {v ? <><span className="ow-est-x">{rango(c[3], c[4])}</span><span className="ow-est-m">{c[3] % 12 || 12}{c[4] > c[3] && `-${c[4] % 12 || 12}`}<br/>{c[4] < 12 ? 'a. m.' : 'p. m.'}</span>{paso && <span className="ow-est-x" style={{ fontWeight:400 }}> · ya pasó</span>}</> : c ? 'no' : 'sin dato'}</div>); })}
           </React.Fragment>)}
-        </div>}
-      <div style={{ marginTop:6 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div></div>}
+        </div>}</div>}
+        <div style={{ display:'flex', flexWrap:'wrap', gap:'2px 16px', fontSize:12, color:'#e2e8f0', marginTop:4 }}><Leyenda v={SALIDA.map(x => [x.c, x.n])}/></div>
+        <div style={{ fontSize:12, color:'#94a3b8', marginTop:4, lineHeight:1.45 }}>
+          Cada línea sigue, hora por hora, al puerto más expuesto de la zona; el punto marca el momento de mayor peligro del día. Junta la marea alta con la ola larga y con lo alto que está el mar por El Niño. En las pruebas de abril a diciembre, uno de cada dos días en rojo terminó en desborde; en amarillo, uno de cada diez. No conoce la altura del malecón de cada lugar y no es un aviso oficial: sigue a la Marina y a la Capitanía.</div>
+      </div>}
+      {/* Un solo cuadro a la vista: el sustento (altura mar afuera y agitación) se abre si alguien lo pide */}
+      <details data-detalle open={!e.desborde}>
+      <summary style={{ cursor:'pointer', fontSize:13, fontWeight:700, color:'#38bdf8', padding:'2px 0' }}>Ver el detalle: altura de la ola y agitación del agua</summary>
       <div style={{ margin:'8px 0 6px' }}><b style={{ color:'#e2e8f0', fontSize:13, marginRight:14 }}>ALTURA DE LA OLA MAR AFUERA</b>
 {max && <span data-frase style={{ fontSize:13, color:'#fbbf24' }}>Lo más fuerte: olas de {max.c[0].toFixed(1)} m en el {max.z}, el {cuando(max.j)} ({pct(max.c[1])}).</span>}</div>
       <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', rowGap:5 }}>
