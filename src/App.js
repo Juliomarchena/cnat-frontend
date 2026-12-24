@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 import { supabase }         from './supabaseClient';
 import TsunamiTracker       from './TsunamiTracker';
-import EstimacionCallao     from './EstimacionCallao'; // v1.0 Modelo de la tesis en el Callao
+import EstimacionCallao     from './EstimacionCallao'; // v2.0 Modelo de la tesis en el Callao, con mapa de inundación
 import ModuloAlertasDHN     from './ModuloAlertasDHN';
 import ModuloVIGIA          from './ModuloVIGIA';
 import ModuloARIA            from './ModuloARIA';
@@ -1362,7 +1362,7 @@ export default function App() {
 
           {tab==='analytics'  && <AnalyticsDashboard earthquakes={eq} buoys={bu} sources={sr} data={data} />}
           {tab==='alertas'    && <ModuloAlertasDHN earthquakes={eq} alerts={al} kpis={k} />}
-          {tab==='tsunami'    && <div style={{ padding:16, height:'100%', overflow:'auto' }}><EstimacionCallao sismos={eq} /><TsunamiTracker backendUrl="https://cnat-backend-1.onrender.com" /></div>}
+          {tab==='tsunami'    && <div style={{ padding:16, height:'100%', overflow:'auto' }}><TsunamiTracker backendUrl="https://cnat-backend-1.onrender.com" /><EstimacionCallao sismos={sismos} /></div>}
           {tab==='mareografo' && <TideGaugeMap estacionInicial={estacionMar} />}
           {tab==='oleaje'     && <ModuloOleaje mar={data?.mar} />}
           {tab==='temperatura' && <ModuloTemperatura />}

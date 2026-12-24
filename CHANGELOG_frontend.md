@@ -5,6 +5,12 @@
 
 ---
 
+## [v3.13.0] — 24/12/2026 · Mapa de inundación del Callao
+- TSUNAMI: el modelo de la tesis (`EstimacionCallao.jsx` v2.0) pasa debajo del simulador, con el gráfico a la izquierda y a la derecha un mapa de Santa Rosa a Conchán (`MapaInundacion.jsx` v1.0) que muestra hasta dónde entraría el mar y desde qué minuto.
+- El lugar del sismo se elige con botones; se agrega la profundidad. Con un sismo real se llena solo y distingue dato preliminar (una agencia) de confirmado (dos).
+- Los niveles por altura ya no se llaman Aviso, Alerta y Alarma: la alarma la define la tabla de la Marina, y se dice en el cuadro.
+- Se muestra cuánto se ha equivocado el modelo con los tsunamis reales de 1966, 1974 y 2007.
+
 ## [v3.12.0] — 23/12/2026 · El modelo de la tesis en TSUNAMI
 - TSUNAMI: «¿Qué llegaría al Callao?» (`EstimacionCallao.jsx` v1.0, `modeloCallao.js` v1.0, `modeloCallao.json`). Emulador de la tesis doctoral, entrenado con 1000 simulaciones. Se llena solo con un sismo real fuerte y, mientras, permite probar.
 - El simulador de Tohoku, Iquique y los demás queda igual. No enciende la sirena ni manda avisos.
