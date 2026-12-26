@@ -23,6 +23,7 @@ import AvisoMar              from './AvisoMar';   // v1.0 Nivel del mar y avisos
 import ModuloIGP             from './ModuloIGP';   // [FASE 3] Fuentes IGP
 import ModuloOleaje          from './ModuloOleaje'; // v1.0 Oleaje y nivel del mar
 import ModuloTemperatura from './ModuloTemperatura';
+import useAnchoVentana, { tipoPantalla } from './useAnchoVentana';
 
 /* ════════════════════════════════════════════
    CONFIG
@@ -244,7 +245,7 @@ function AnalyticsDashboard({ earthquakes = [], buoys = [], sources = [], data =
   const tt = { fontSize:11, color:'#fbbf24', letterSpacing:2, fontWeight:700, marginBottom:10 };
 
   return (
-    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr 1fr', gap:10, overflow:'auto', padding:4 }}>
+    <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gridAutoFlow:'dense', gap:10, overflow:'auto', padding:4 }}>
       <div style={{ ...cd, gridColumn:'span 2' }}>
         <div style={tt}>ACTIVIDAD SISMICA POR HORA</div>
         <ResponsiveContainer width="100%" height={180}>
@@ -670,9 +671,9 @@ function TideGaugeMap({ estacionInicial=null }) {
   const offlineCount = stations.length - onlineCount;
 
   return (
-    <div style={{ display:'flex', height:'100%', gap:0 }}>
+    <div style={{ display:'flex', flexWrap:'wrap', height:'100%', gap:0 }}>
       <style>{`.cnat-tooltip{background:#0d1a2e!important;border:1px solid #1e3a5f!important;border-radius:6px!important;color:#e2e8f0!important;padding:8px 12px!important;box-shadow:0 4px 20px rgba(0,0,0,0.5)!important}.leaflet-control-zoom a{background:#0d1a2e!important;color:#fbbf24!important;border-color:#1e3a5f!important}.leaflet-control-zoom a:hover{background:#1e3a5f!important}`}</style>
-      <div style={{ flex:1, display:'flex', flexDirection:'column' }}>
+      <div style={{ flex:'1 1 520px', minWidth:0, display:'flex', flexDirection:'column' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 16px', borderBottom:'1px solid #1e3a5f', background:'#0d1a2e' }}>
           <div>
             <div style={{ fontSize:12, fontWeight:700, color:'#fbbf24', letterSpacing:1 }}>MAPA MAREOGRAFICO DEL PACIFICO</div>
@@ -726,7 +727,7 @@ function TideGaugeMap({ estacionInicial=null }) {
         </div>
       </div>
       {selectedStation && (
-        <div style={{ width:380, borderLeft:'1px solid #1e3a5f', background:'#0d1a2e', display:'flex', flexDirection:'column', overflow:'auto' }}>
+        <div style={{ flex:'0 1 380px', minWidth:280, borderLeft:'1px solid #1e3a5f', background:'#0d1a2e', display:'flex', flexDirection:'column', overflow:'auto' }}>
           <div style={{ padding:'12px 14px', borderBottom:'1px solid #1e3a5f', display:'flex', justifyContent:'space-between', alignItems:'flex-start' }}>
             <div>
               <div style={{ fontSize:9, color:'#64748b', letterSpacing:1 }}>ESTACION SELECCIONADA</div>
@@ -1076,7 +1077,7 @@ function LoginScreen({ onLogin }) {
   return (
     <div style={{ minHeight:'100vh', background:'#050b18', display:'flex', alignItems:'center', justifyContent:'center', fontFamily:"'JetBrains Mono', monospace" }}>
       <style>{`@keyframes spin{to{transform:rotate(360deg)}}@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}`}</style>
-      <div style={{ width:420, background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:12, overflow:'hidden', boxShadow:'0 0 60px rgba(59,130,246,0.1)' }}>
+      <div style={{ width:'min(420px, 92vw)', background:'#0a1628', border:'1px solid #1e3a5f', borderRadius:12, overflow:'hidden', boxShadow:'0 0 60px rgba(59,130,246,0.1)' }}>
         <div style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'24px 32px', textAlign:'center' }}>
           <LogoMicrohelp height={62} style={{ margin:'0 auto 14px' }} />
           <div><NombreOceanWatch size={34} /></div>
@@ -1189,6 +1190,9 @@ const SIN_PUERTOS = [];
 
 export default function App() {
   const { session, userProfile, role, isAdmin, logout } = useAuth();
+  const ancho    = useAnchoVentana();
+  const pantalla = tipoPantalla(ancho);       // 'grande' | 'mediana' | 'compacta'
+  const compacta = pantalla === 'compacta';
   const [data,       setData]         = useState(null);
   const [loading,    setLoading]      = useState(true);
   const [error,      setError]        = useState(null);
@@ -1283,7 +1287,7 @@ export default function App() {
   const fullWidthTabs = new Set(['mareografo','tsunami','oleaje','temperatura']);
 
   return (
-    <div style={{ background:'#050b18', color:'#e2e8f0', height:'100vh', display:'flex', flexDirection:'column', overflow:'hidden', fontFamily:"'JetBrains Mono',monospace" }}>
+    <div style={{ background:'#050b18', color:'#e2e8f0', display:'flex', flexDirection:'column', ...(compacta ? { minHeight:'100vh' } : { height:'100vh', overflow:'hidden' }), fontFamily:"'JetBrains Mono',monospace" }}>
       <style>{`@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}@keyframes pulse-border{0%,100%{border-color:#ef4444}50%{border-color:transparent}}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#0a1628}::-webkit-scrollbar-thumb{background:#1e3a5f;border-radius:4px}`}</style>
       {isA && <div style={{ position:'fixed', inset:0, zIndex:100, pointerEvents:'none', border:'4px solid #ef4444', animation:'pulse-border 0.5s infinite' }}/>}
 
@@ -1293,8 +1297,8 @@ export default function App() {
       <AvisoMar mar={data?.mar} onAbrir={abrirAvisoMar} />
 
       {/* ── HEADER: MICROHELP · tres indicadores · OceanWatch · tres indicadores · usuario y hora ── */}
-      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:'8px 20px', display:'grid', gridTemplateColumns:'1fr auto 1fr', gap:18, alignItems:'center', flexShrink:0 }}>
-        <div style={{ display:'flex', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
+      <header style={{ background:'linear-gradient(90deg,#0a1628,#0d2847,#0a1628)', borderBottom:'2px solid #f59e0b', padding:compacta?'8px 12px':'8px 20px', display:'grid', gridTemplateColumns:compacta?'minmax(0,1fr)':'1fr auto 1fr', gap:compacta?10:18, alignItems:'center', flexShrink:0 }}>
+        <div style={{ display:'flex', flexWrap:compacta?'wrap':'nowrap', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
           <LogoMicrohelp height={46} />
           <Indicadores items={kpis.slice(0,3)} />
         </div>
@@ -1306,9 +1310,9 @@ export default function App() {
           </h1>
           <p style={{ fontSize:10, color:'#fbbf24', letterSpacing:1.5, margin:0, whiteSpace:'nowrap' }}>ALERTA TEMPRANA DE TSUNAMIS</p>
         </div>
-        <div style={{ display:'flex', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
+        <div style={{ display:'flex', flexWrap:compacta?'wrap':'nowrap', alignItems:'center', gap:14, justifyContent:'space-between', minWidth:0 }}>
           <Indicadores items={kpis.slice(3)} />
-          <div style={{ display:'flex', alignItems:'center', gap:16 }}>
+          <div style={{ display:'flex', flexWrap:compacta?'wrap':'nowrap', alignItems:'center', gap:16 }}>
             <BotonSonido />
             <div style={{ textAlign:'right' }}>
               <div style={{ fontSize:11, color:'#94a3b8' }}>{userProfile?.full_name||session?.user?.email}</div>
@@ -1344,12 +1348,14 @@ export default function App() {
       {/* ── CONTENIDO ── */}
       <div style={{
         display:'grid',
-        gridTemplateColumns: fullWidthTabs.has(tab) ? '1fr' : tab==='mapa' ? '1fr 1020px' : '1fr 420px',
+        gridTemplateColumns: (fullWidthTabs.has(tab) || compacta) ? 'minmax(0,1fr)'
+          : pantalla==='grande' ? (tab==='mapa' ? '1fr 1020px' : '1fr 420px')
+          : (tab==='mapa' ? 'minmax(0,1fr) clamp(560px, 50vw, 1020px)' : 'minmax(0,1fr) clamp(300px, 28vw, 420px)'),
         gap:0,
-        flex:1, minHeight:0,
+        ...(compacta ? {} : { flex:1, minHeight:0 }),
       }}>
         {/* Columna principal */}
-        <div style={{ padding:fullWidthTabs.has(tab)?0:12, overflow:'auto', height:'100%' }}>
+        <div style={{ padding:fullWidthTabs.has(tab)?0:(compacta?8:12), overflow:'auto', height:compacta?(tab==='mapa'||fullWidthTabs.has(tab)?'75vh':'auto'):'100%', minWidth:0 }}>
 
           {tab==='mapa' && (
             <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
@@ -1370,7 +1376,7 @@ export default function App() {
           {tab==='boyas' && (
             <div>
               <h3 style={{ fontSize:14, color:'#fbbf24', letterSpacing:2, marginBottom:10 }}>ESTACIONES DART</h3>
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10 }}>
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(min(100%, 240px), 1fr))', gap:10 }}>
                 {bu.map(b => {
                   const c = b.status==='alert'?'#ef4444':b.status==='warning'?'#f59e0b':'#22c55e';
                   return (
@@ -1422,12 +1428,15 @@ export default function App() {
         {!fullWidthTabs.has(tab) && tab==='mapa' && (
           <div style={{
             display:'grid',
-            gridTemplateColumns:'1fr 1fr 1fr',
-            gridTemplateRows:'345px 1fr',
+            gridTemplateColumns: compacta ? 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))' : 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)',
+            gridTemplateRows: compacta ? 'auto' : '345px 1fr',
+            gridAutoRows: compacta ? 'minmax(0, 420px)' : undefined,
             background:'#070e1f',
-            borderLeft:'1px solid #1e3a5f',
-            height:'100%',
-            overflow:'hidden',
+            borderLeft: compacta ? 'none' : '1px solid #1e3a5f',
+            borderTop:  compacta ? '1px solid #1e3a5f' : 'none',
+            height: compacta ? 'auto' : '100%',
+            overflow: compacta ? 'visible' : 'hidden',
+            minWidth:0,
           }}>
             {/* RESUMEN NUMERICO — fila superior, col 1. Fija la altura: cifras completas sin scroll */}
             <div style={{ borderLeft:'2px solid #06b6d4', overflow:'auto' }}>
@@ -1475,20 +1484,20 @@ export default function App() {
               </div>
             </div>
             {/* VIGÍA (IA) — fila inferior, ancho completo. Texto de corrido */}
-            <div style={{ gridColumn:'1 / -1', borderTop:'2px solid #8b5cf6', overflow:'auto', padding:10 }}>
+            <div style={{ gridColumn:'1 / -1', borderTop:'2px solid #8b5cf6', overflow:'auto', padding:10, minHeight:compacta?260:0 }}>
               <AutoReport data={data} />
             </div>
           </div>
         )}
 
         {!fullWidthTabs.has(tab) && tab!=='mapa' && (
-          <div style={{ background:'#070e1f', borderLeft:'1px solid #1e3a5f', display:'flex', flexDirection:'column', overflow:'hidden' }}>
-            <div style={{ display:'flex', flex:1, overflow:'hidden' }}>
-              <div style={{ flex:1, borderRight:'1px solid #1e3a5f', overflow:'auto' }}>
+          <div style={{ background:'#070e1f', borderLeft:compacta?'none':'1px solid #1e3a5f', borderTop:compacta?'1px solid #1e3a5f':'none', display:'flex', flexDirection:'column', overflow:'hidden', minWidth:0 }}>
+            <div style={{ display:'flex', flexDirection:pantalla==='mediana'?'column':'row', flexWrap:compacta?'wrap':'nowrap', flex:1, overflow:compacta?'visible':'hidden' }}>
+              <div style={{ flex:1, minWidth:compacta?260:0, minHeight:0, borderRight:'1px solid #1e3a5f', overflow:'auto', maxHeight:compacta?420:undefined }}>
                 <StatsSummary earthquakes={eq} alerts={alVigentes} buoys={bu} onFocus={focusEq} />
                 <PanelIGP tweets={data?.igp_tweets || []} />
               </div>
-              <div style={{ flex:1, overflow:'auto', padding:12 }}>
+              <div style={{ flex:1, minWidth:compacta?260:0, minHeight:0, overflow:'auto', padding:12, maxHeight:compacta?420:undefined, borderTop:pantalla==='mediana'?'1px solid #1e3a5f':'none' }}>
                 <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:8 }}>
                   <h3 style={{ fontSize:12, color:'#fbbf24', letterSpacing:2, fontWeight:700 }}>FEED SISMICO</h3>
                   <div style={{ width:8, height:8, borderRadius:'50%', background:'#22c55e', animation:'blink 2s infinite' }}/>

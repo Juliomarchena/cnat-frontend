@@ -538,7 +538,7 @@ export default function ModuloAlertasDHN({ earthquakes = [], alerts = [], kpis =
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
           {[
             { label: 'ALARMA',          value: dhnAlarma,  color: DHN_COLORS.ALARMA,      items: grouped.ALARMA },
             { label: 'ALERTA',          value: dhnAlerta,  color: DHN_COLORS.ALERTA,      items: grouped.ALERTA },

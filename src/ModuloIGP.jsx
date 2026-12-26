@@ -236,7 +236,7 @@ export default function ModuloIGP({ apiBase, token }) {
 
       {/* ── KPI Bar ── */}
       <div style={{
-        display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)',
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
         gap: 8, marginBottom: 16,
       }}>
         {[

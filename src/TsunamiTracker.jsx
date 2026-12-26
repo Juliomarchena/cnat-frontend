@@ -673,10 +673,10 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
 
 
       {/* ══ GRID PRINCIPAL: [mapa+toolbar] [panel-der-datos] ══ */}
-      <div style={{display:'grid',gridTemplateColumns:'1fr 360px',gap:10,alignItems:'start'}}>
+      <div style={{display:'flex',flexWrap:'wrap',gap:10,alignItems:'flex-start'}}>
 
         {/* ── COLUMNA IZQUIERDA: Toolbar + Mapa ── */}
-        <div style={{display:'flex',flexDirection:'column',gap:6}}>
+        <div style={{display:'flex',flexDirection:'column',gap:6,flex:'1 1 560px',minWidth:0}}>
 
           {/* ── TOOLBAR HORIZONTAL ── */}
           <div style={{display:'flex',gap:6,alignItems:'center',background:'rgba(10,21,53,0.7)',border:'1px solid rgba(212,175,55,0.15)',borderRadius:6,padding:'6px 10px',flexWrap:'nowrap',overflowX:'auto'}}>
@@ -795,7 +795,7 @@ export default function TsunamiTracker({backendUrl='https://cnat-backend-1.onren
         </div>
 
         {/* ── COLUMNA DERECHA: ancho fijo, no se achica con zoom ── */}
-        <div style={{display:'flex',flexDirection:'column',gap:8,width:360,minWidth:360}}>
+        <div style={{display:'flex',flexDirection:'column',gap:8,flex:'0 0 360px',maxWidth:'100%'}}>
 
           {/* COUNTDOWN COMPACTO CALLAO — solo si hay sismo seleccionado y simulación activa */}
           {!selectedEq&&(

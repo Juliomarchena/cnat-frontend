@@ -5,6 +5,13 @@
 
 ---
 
+## [v3.13.2] — 25/12/2026 · Pantalla adaptable (responsive)
+- OceanWatch se acomoda al ancho de la pantalla (`useAnchoVentana.js` v1.0). En un monitor grande (1900 px o más) todo queda exactamente igual.
+- En laptop, el panel derecho del MAPA ocupa la mitad de la pantalla (antes medía siempre 1020 px y dejaba el mapa en una franja angosta); en las demás pestañas, entre 300 y 420 px.
+- En celular, todo va en una sola columna: encabezado en varias líneas, mapa arriba y paneles debajo.
+- Se reacomodan cuando no caben: analítica, boyas, mareógrafo, el panel derecho de TSUNAMI, las tarjetas de alertas DHN y de fuentes IGP, y la pantalla de ingreso.
+- No cambian letras, colores ni contenidos.
+
 ## [v3.13.1] — 24/12/2026 · Gráfico y mapa alineados
 - El gráfico y el mapa del Callao quedan a la misma altura en cualquier pantalla (`EstimacionCallao.jsx` v2.1, `MapaInundacion.jsx` v1.2).
 - La magnitud se mueve con una barra sobre el eje del gráfico, la profundidad con otra barra debajo, en violeta, y el lugar del sismo y la zona del mapa se eligen en listas desplegables.
